@@ -77,10 +77,12 @@ import com.example.ui.theme.ZedCyanPrimary
 import com.example.ui.theme.ZedDarkBackground
 import com.example.ui.theme.ZedDarkSurfaceElevated
 import com.example.ui.theme.ZedEmeraldSuccess
+import com.example.ui.components.ShimmerCardPlaceholder
 import com.example.ui.theme.ZedGlassSurface
 import com.example.ui.theme.ZedPurpleAccent
 import com.example.ui.theme.ZedTextMuted
 import com.example.ui.theme.ZedTextSecondary
+import com.example.ui.theme.ZedTheme
 import com.example.ui.viewmodel.ResearchSubTab
 import com.example.ui.viewmodel.ZedCraftUiState
 import com.example.ui.viewmodel.ZedCraftViewModel
@@ -91,12 +93,13 @@ fun ResearchScreen(
     uiState: ZedCraftUiState,
     viewModel: ZedCraftViewModel
 ) {
+    val colors = ZedTheme.colors
     val context = LocalContext.current
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground)
+            .background(colors.background)
     ) {
         ResearchSubTabBar(
             selected = uiState.selectedResearchSubTab,
@@ -141,10 +144,11 @@ private fun ResearchSubTabBar(
     selected: ResearchSubTab,
     onSelect: (ResearchSubTab) -> Unit
 ) {
+    val colors = ZedTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(ZedGlassSurface)
+            .background(colors.surface)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -162,9 +166,9 @@ private fun ResearchSubTabBar(
                     .clip(RoundedCornerShape(14.dp))
                     .clickable { onSelect(tab) }
                     .testTag("research_subtab_${tab.name.lowercase()}"),
-                color = if (isSelected) ZedCyanPrimary else ZedDarkSurfaceElevated,
+                color = if (isSelected) colors.accentPrimary else colors.elevated,
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, if (isSelected) ZedCyanPrimary else ZedCardBorder)
+                border = BorderStroke(1.dp, if (isSelected) colors.accentPrimary else colors.border)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -173,15 +177,15 @@ private fun ResearchSubTabBar(
                     Icon(
                         imageVector = icon,
                         contentDescription = tab.label,
-                        tint = if (isSelected) ZedDarkBackground else ZedTextSecondary,
+                        tint = if (isSelected) colors.onAccentPrimary else colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = tab.label,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) ZedDarkBackground else Color.White
+                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                        color = if (isSelected) colors.onAccentPrimary else colors.textPrimary
                     )
                 }
             }
@@ -196,41 +200,48 @@ private fun KeywordExplorerSection(
     viewModel: ZedCraftViewModel,
     context: Context
 ) {
+    val colors = ZedTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-            border = BorderStroke(1.dp, ZedCardBorder)
+            colors = CardDefaults.cardColors(containerColor = colors.card),
+            border = BorderStroke(1.dp, colors.border)
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
                 Text(
                     text = "YouTube Keyword Opportunity & Difficulty Radar",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.textPrimary
                 )
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Analyzes top ranking videos, view velocity, title match density, and real autocomplete suggestions.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = ZedTextSecondary
+                    color = colors.textSecondary
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
                 OutlinedTextField(
                     value = uiState.keywordSeedInput,
                     onValueChange = { viewModel.updateKeywordSeedInput(it) },
-                    placeholder = { Text("Enter keyword (e.g., AI video editing, Android Studio)") },
+                    placeholder = { Text("Enter keyword (e.g., AI video editing, Android Studio)", color = colors.textMuted) },
                     singleLine = true,
                     leadingIcon = {
-                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = ZedCyanPrimary)
+                        Icon(imageVector = Icons.Default.Search, contentDescription = null, tint = colors.accentPrimary)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("keyword_seed_input"),
                     shape = RoundedCornerShape(14.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = ZedCyanPrimary,
-                        unfocusedBorderColor = ZedCardBorder
+                        focusedTextColor = colors.textPrimary,
+                        unfocusedTextColor = colors.textPrimary,
+                        focusedBorderColor = colors.accentPrimary,
+                        unfocusedBorderColor = colors.border,
+                        focusedContainerColor = colors.elevated,
+                        unfocusedContainerColor = colors.elevated
                     )
                 )
 
@@ -239,7 +250,7 @@ private fun KeywordExplorerSection(
                     Text(
                         text = uiState.researchError,
                         style = MaterialTheme.typography.bodySmall,
-                        color = ZedCoralError
+                        color = colors.error
                     )
                 }
 
@@ -254,25 +265,30 @@ private fun KeywordExplorerSection(
                         .testTag("run_keyword_research_button"),
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = ZedCyanPrimary,
-                        contentColor = ZedDarkBackground
+                        containerColor = colors.accentPrimary,
+                        contentColor = colors.onAccentPrimary
                     )
                 ) {
                     if (uiState.isResearchingKeywords) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = ZedDarkBackground
+                            color = colors.onAccentPrimary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Scanning YouTube Search Landscape...")
                     } else {
                         Icon(imageVector = Icons.Default.Search, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Analyze Keyword Opportunity", fontWeight = FontWeight.Bold)
+                        Text("Analyze Keyword Opportunity", fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }
+        }
+
+        if (uiState.isResearchingKeywords && uiState.keywordResearchResult == null) {
+            ShimmerCardPlaceholder(height = 140.dp)
+            ShimmerCardPlaceholder(height = 100.dp)
         }
 
         val kwRes: KeywordResearchResult? = uiState.keywordResearchResult

@@ -76,6 +76,7 @@ import com.example.ui.theme.ZedGlassSurface
 import com.example.ui.theme.ZedPurpleAccent
 import com.example.ui.theme.ZedTextMuted
 import com.example.ui.theme.ZedTextSecondary
+import com.example.ui.theme.ZedTheme
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
@@ -640,11 +641,12 @@ private fun PillarBadge(
     subtitle: String,
     accent: Color
 ) {
+    val colors = ZedTheme.colors
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .border(1.dp, ZedCardBorder, RoundedCornerShape(20.dp)),
-        color = ZedDarkSurfaceElevated
+            .border(1.dp, colors.border, RoundedCornerShape(20.dp)),
+        color = colors.elevated
     ) {
         Column(
             modifier = Modifier.padding(vertical = 14.dp, horizontal = 10.dp),
@@ -669,12 +671,13 @@ private fun PillarBadge(
                 text = title,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
+                color = colors.textPrimary,
                 textAlign = TextAlign.Center
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
-                color = ZedTextMuted,
+                color = colors.textMuted,
                 textAlign = TextAlign.Center
             )
         }

@@ -191,7 +191,7 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
 
     private var activeDownloadJob: Job? = null
     private var activeZdJob: Job? = null
-    private var networkCallbackRegistered = false
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var hasCheckedUpdateThisOpen = false
 
     private val _uiState = MutableStateFlow(
@@ -216,6 +216,21 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
     init {
         initializeAppAndSplash()
         registerNetworkReconnectUpdateCheck()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        activeDownloadJob?.cancel()
+        activeZdJob?.cancel()
+        val cb = networkCallback
+        if (cb != null) {
+            runCatching {
+                val cm = getApplication<Application>().applicationContext
+                    .getSystemService(ConnectivityManager::class.java)
+                cm?.unregisterNetworkCallback(cb)
+            }
+            networkCallback = null
+        }
     }
 
     private fun initializeAppAndSplash() {
@@ -276,19 +291,17 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
             val request = NetworkRequest.Builder()
                 .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 .build()
-            cm.registerNetworkCallback(
-                request,
-                object : ConnectivityManager.NetworkCallback() {
-                    override fun onAvailable(network: Network) {
-                        super.onAvailable(network)
-                        if (!hasCheckedUpdateThisOpen || gitHubUpdateClient.shouldRunSilentCheck()) {
-                            hasCheckedUpdateThisOpen = true
-                            checkForGitHubUpdates(isSilent = true, bypassInterval = true)
-                        }
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    super.onAvailable(network)
+                    if (!hasCheckedUpdateThisOpen || gitHubUpdateClient.shouldRunSilentCheck()) {
+                        hasCheckedUpdateThisOpen = true
+                        checkForGitHubUpdates(isSilent = true, bypassInterval = true)
                     }
                 }
-            )
-            networkCallbackRegistered = true
+            }
+            cm.registerNetworkCallback(request, callback)
+            networkCallback = callback
         }
     }
 

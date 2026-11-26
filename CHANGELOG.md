@@ -1,5 +1,12 @@
 # ZEDCraft Changelog
 
+## [1.5.0] - 2026-11-26
+### Production UI Redesign & Architecture Upgrade
+- **Obsidian Creator Studio Design System**: Upgraded the app's visual system to a crisp, data-first creator studio aesthetic built on Obsidian Carbon surfaces (`#070B0E` / `#121A21`) paired with ZEDCraft's signature Electric Volt Lime (`#D9FF00`) and Kelly Forest Green (`#007E08`) accents, while preserving all protected brand assets (splash screen, logo, and launcher icon).
+- **Full Light Mode & Dark Mode Parity (`ZedTheme.colors`)**: Replaced hardcoded dark surface colors across Home, Optimize, Research, ZD Coach, Profile, Onboarding, and the Navigation Shell with theme-aware `LocalZedColors` tokens so switching themes in Profile works seamlessly across the app.
+- **Creator Command Center Home Dashboard**: Added a **Quick Win Spotlight** card that highlights top underperforming uploads for 1-tap packaging boosts, upgraded the Channel Health card with an animated circular `AnimatedScoreRing` scorecard, added inline video URL/ID validation on the Instant Audit bar, and added smooth animated shimmer loading skeletons.
+- **Reliability & Update System Polish**: Fixed a `ConnectivityManager.NetworkCallback` lifecycle leak in `ZedCraftViewModel.onCleared()`, upgraded the in-app update modal with a clear version transition badge (`v1.4.1 -> v1.5.0`), and added dedicated unit tests verifying version detection and update compatibility.
+
 ## [1.4.1] - 2026-11-13
 ### Changed
 - **Removed Thumbnail Generator Only**: Removed the AI Thumbnail Generator card while keeping the **Gemini 4 Hydrogen (`gemini-4-hydrogen`)** text/reasoning model upgrade, **Thumbnail Vision Scorer**, **Live YouTube Uploader**, and all other features intact.
