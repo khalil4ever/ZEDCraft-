@@ -134,6 +134,7 @@ import com.example.ui.screens.ZdAssistantScreen
 import com.example.ui.screens.ZedCraftSplashLoadingScreen
 import com.example.ui.theme.ZEDCraftTheme
 import com.example.ui.theme.ZedAmberWarning
+import com.example.ui.theme.ZedBrandKellyGreen
 import com.example.ui.theme.ZedCardBorder
 import com.example.ui.theme.ZedCoralError
 import com.example.ui.theme.ZedCyanPrimary
@@ -145,6 +146,7 @@ import com.example.ui.theme.ZedPurpleAccent
 import com.example.ui.theme.ZedTextMuted
 import com.example.ui.theme.ZedTextPrimary
 import com.example.ui.theme.ZedTextSecondary
+import com.example.ui.theme.ZedTheme
 import com.example.ui.viewmodel.DetailDestination
 import com.example.ui.viewmodel.PrimaryTab
 import com.example.ui.viewmodel.ZedCraftUiState
@@ -312,7 +314,7 @@ fun ZedCraftAppShell(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(ZedDarkBackground)
+                    .background(ZedTheme.colors.background)
                     .imePadding()
                     .padding(bottom = if (imeVisible) 0.dp else safeBottomInset)
             ) {
@@ -490,16 +492,17 @@ private fun FixedAppHeader(
     onSwitchChannelClick: () -> Unit,
     onOpenCreditsClick: () -> Unit
 ) {
+    val colors = ZedTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(ZedGlassSurface)
+            .background(colors.surface)
             .padding(top = safeTopInset)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -511,16 +514,17 @@ private fun FixedAppHeader(
                     IconButton(
                         onClick = onBackClick,
                         modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(13.dp))
-                            .background(ZedDarkSurfaceElevated)
-                            .border(1.dp, ZedCardBorder, RoundedCornerShape(13.dp))
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.elevated)
+                            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
                             .testTag("header_back_button")
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
-                            tint = ZedCyanPrimary
+                            tint = colors.accentPrimary,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(10.dp))
@@ -529,7 +533,7 @@ private fun FixedAppHeader(
                         painter = painterResource(id = R.drawable.ic_zedcraft_logo),
                         contentDescription = "ZEDCraft Logo",
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(36.dp)
                             .clip(RoundedCornerShape(10.dp))
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -540,23 +544,25 @@ private fun FixedAppHeader(
                         text = title,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
-                        color = com.example.ui.theme.ZedTextPrimary,
+                        color = colors.textPrimary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
-                        color = ZedTextSecondary,
+                        color = colors.textSecondary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
 
+            Spacer(modifier = Modifier.width(8.dp))
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Surface(
                     modifier = Modifier
@@ -564,10 +570,10 @@ private fun FixedAppHeader(
                         .clickable { onSwitchChannelClick() }
                         .testTag("header_channel_switch_pill"),
                     shape = RoundedCornerShape(20.dp),
-                    color = ZedDarkSurfaceElevated,
+                    color = colors.elevated,
                     border = BorderStroke(
                         1.dp,
-                        if (activeChannelTitle != null) ZedEmeraldSuccess.copy(alpha = 0.6f) else ZedCyanPrimary.copy(alpha = 0.55f)
+                        if (activeChannelTitle != null) colors.success.copy(alpha = 0.55f) else colors.accentPrimary.copy(alpha = 0.5f)
                     )
                 ) {
                     Row(
@@ -589,7 +595,7 @@ private fun FixedAppHeader(
                                 modifier = Modifier
                                     .size(8.dp)
                                     .clip(CircleShape)
-                                    .background(if (activeChannelTitle != null) ZedEmeraldSuccess else ZedCyanPrimary)
+                                    .background(if (activeChannelTitle != null) colors.success else colors.accentPrimary)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                         }
@@ -597,7 +603,7 @@ private fun FixedAppHeader(
                             text = activeChannelTitle?.take(12) ?: "Connect",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = com.example.ui.theme.ZedTextPrimary,
+                            color = colors.textPrimary,
                             maxLines = 1
                         )
                     }
@@ -606,22 +612,22 @@ private fun FixedAppHeader(
                 IconButton(
                     onClick = onOpenCreditsClick,
                     modifier = Modifier
-                        .size(38.dp)
-                        .clip(RoundedCornerShape(13.dp))
-                        .background(ZedDarkSurfaceElevated)
-                        .border(1.dp, ZedCardBorder, RoundedCornerShape(13.dp))
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.elevated)
+                        .border(1.dp, colors.border, RoundedCornerShape(12.dp))
                         .testTag("header_credits_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Info,
                         contentDescription = "Credits",
-                        tint = ZedCyanPrimary,
+                        tint = colors.accentPrimary,
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
         }
-        HorizontalDivider(color = ZedCardBorder.copy(alpha = 0.5f))
+        HorizontalDivider(color = colors.border.copy(alpha = 0.6f))
     }
 }
 
@@ -631,17 +637,18 @@ private fun ZedCraftBottomNavigationBar(
     safeBottomInset: Dp,
     onSelectTab: (PrimaryTab) -> Unit
 ) {
+    val colors = ZedTheme.colors
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(ZedGlassSurface)
+            .background(colors.surface)
             .padding(bottom = safeBottomInset)
     ) {
-        HorizontalDivider(color = ZedCardBorder.copy(alpha = 0.5f))
+        HorizontalDivider(color = colors.border.copy(alpha = 0.6f))
         NavigationBar(
-            containerColor = ZedGlassSurface,
-            contentColor = ZedTextPrimary,
-            tonalElevation = 8.dp,
+            containerColor = colors.surface,
+            contentColor = colors.textPrimary,
+            tonalElevation = 0.dp,
             windowInsets = WindowInsets(0, 0, 0, 0)
         ) {
             PrimaryTab.entries.forEach { tab ->
@@ -652,22 +659,23 @@ private fun ZedCraftBottomNavigationBar(
                     icon = {
                         Icon(
                             imageVector = tab.toIcon(),
-                            contentDescription = tab.label
+                            contentDescription = tab.label,
+                            modifier = Modifier.size(22.dp)
                         )
                     },
                     label = {
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
                         )
                     },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = ZedDarkBackground,
-                        selectedTextColor = ZedCyanPrimary,
-                        indicatorColor = ZedCyanPrimary,
-                        unselectedIconColor = ZedTextSecondary,
-                        unselectedTextColor = ZedTextSecondary
+                        selectedIconColor = colors.onAccentPrimary,
+                        selectedTextColor = colors.accentPrimary,
+                        indicatorColor = colors.accentPrimary,
+                        unselectedIconColor = colors.textSecondary,
+                        unselectedTextColor = colors.textSecondary
                     ),
                     modifier = Modifier.testTag("bottom_tab_${tab.name.lowercase()}")
                 )
@@ -683,13 +691,14 @@ private fun ZedCraftNavigationRail(
     safeBottomInset: Dp,
     onSelectTab: (PrimaryTab) -> Unit
 ) {
+    val colors = ZedTheme.colors
     NavigationRail(
-        containerColor = ZedGlassSurface,
-        contentColor = ZedTextPrimary,
+        containerColor = colors.surface,
+        contentColor = colors.textPrimary,
         windowInsets = WindowInsets(0, 0, 0, 0),
         modifier = Modifier
             .fillMaxHeight()
-            .background(ZedGlassSurface)
+            .background(colors.surface)
             .padding(top = safeTopInset, bottom = safeBottomInset)
     ) {
         Spacer(modifier = Modifier.height(12.dp))
@@ -708,15 +717,15 @@ private fun ZedCraftNavigationRail(
                     Text(
                         text = tab.label,
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
                     )
                 },
                 colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = ZedDarkBackground,
-                    selectedTextColor = ZedCyanPrimary,
-                    indicatorColor = ZedCyanPrimary,
-                    unselectedIconColor = ZedTextSecondary,
-                    unselectedTextColor = ZedTextSecondary
+                    selectedIconColor = colors.onAccentPrimary,
+                    selectedTextColor = colors.accentPrimary,
+                    indicatorColor = colors.accentPrimary,
+                    unselectedIconColor = colors.textSecondary,
+                    unselectedTextColor = colors.textSecondary
                 ),
                 modifier = Modifier.testTag("rail_tab_${tab.name.lowercase()}")
             )
@@ -934,7 +943,7 @@ private fun ZedCraftGlowingUpdateModal(
                                         border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.4f))
                                     ) {
                                         Text(
-                                            text = "ZEDCraft version $versionStr is out",
+                                            text = "v${BuildConfig.VERSION_NAME}  →  v$versionStr",
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Bold,
                                             color = ZedCyanPrimary,

@@ -117,11 +117,13 @@ import com.example.ui.theme.ZedCoralError
 import com.example.ui.theme.ZedCyanPrimary
 import com.example.ui.theme.ZedDarkBackground
 import com.example.ui.theme.ZedDarkSurfaceElevated
+import com.example.ui.components.ShimmerCardPlaceholder
 import com.example.ui.theme.ZedEmeraldSuccess
 import com.example.ui.theme.ZedGlassSurface
 import com.example.ui.theme.ZedPurpleAccent
 import com.example.ui.theme.ZedTextMuted
 import com.example.ui.theme.ZedTextSecondary
+import com.example.ui.theme.ZedTheme
 import com.example.ui.viewmodel.OptimizeSubTab
 import com.example.ui.viewmodel.ZedCraftUiState
 import com.example.ui.viewmodel.ZedCraftViewModel
@@ -732,10 +734,11 @@ private fun OptimizeSubTabRow(
     selected: OptimizeSubTab,
     onSelect: (OptimizeSubTab) -> Unit
 ) {
+    val colors = ZedTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(ZedGlassSurface)
+            .background(colors.surface)
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -755,9 +758,9 @@ private fun OptimizeSubTabRow(
                     .clip(RoundedCornerShape(14.dp))
                     .clickable { onSelect(tab) }
                     .testTag("optimize_subtab_${tab.name.lowercase()}"),
-                color = if (isSelected) ZedCyanPrimary else ZedDarkSurfaceElevated,
+                color = if (isSelected) colors.accentPrimary else colors.elevated,
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, if (isSelected) ZedCyanPrimary else ZedCardBorder)
+                border = BorderStroke(1.dp, if (isSelected) colors.accentPrimary else colors.border)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -766,15 +769,15 @@ private fun OptimizeSubTabRow(
                     Icon(
                         imageVector = icon,
                         contentDescription = tab.label,
-                        tint = if (isSelected) ZedDarkBackground else ZedTextSecondary,
+                        tint = if (isSelected) colors.onAccentPrimary else colors.textSecondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = tab.label,
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (isSelected) ZedDarkBackground else Color.White
+                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                        color = if (isSelected) colors.onAccentPrimary else colors.textPrimary
                     )
                 }
             }
@@ -905,11 +908,12 @@ private fun BeforeAfterPreviewCard(
 
 @Composable
 private fun SmartSuggestionsLoadingSkeleton(label: String) {
+    val colors = ZedTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-        border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.35f))
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.35f))
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -919,24 +923,18 @@ private fun SmartSuggestionsLoadingSkeleton(label: String) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(18.dp),
                     strokeWidth = 2.dp,
-                    color = ZedCyanPrimary
+                    color = colors.accentPrimary
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = label,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = ZedCyanPrimary
+                    color = colors.accentPrimary
                 )
             }
             repeat(3) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(ZedDarkSurfaceElevated.copy(alpha = 0.7f))
-                )
+                ShimmerCardPlaceholder(height = 56.dp)
             }
         }
     }

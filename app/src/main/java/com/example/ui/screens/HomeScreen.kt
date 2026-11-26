@@ -26,6 +26,7 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Checklist
@@ -33,9 +34,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircleFilled
-import com.example.ui.theme.ZedTextPrimary
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Search
@@ -80,17 +79,13 @@ import com.example.data.remote.YouTubeApiClient
 import com.example.data.remote.YtAnalyticsSummary
 import com.example.data.remote.YtChannelDetail
 import com.example.data.remote.YtVideoDetail
-import com.example.ui.theme.ZedAmberWarning
-import com.example.ui.theme.ZedCardBorder
-import com.example.ui.theme.ZedCoralError
-import com.example.ui.theme.ZedCyanPrimary
-import com.example.ui.theme.ZedDarkBackground
-import com.example.ui.theme.ZedDarkSurfaceElevated
-import com.example.ui.theme.ZedEmeraldSuccess
-import com.example.ui.theme.ZedGlassSurface
-import com.example.ui.theme.ZedPurpleAccent
-import com.example.ui.theme.ZedTextMuted
-import com.example.ui.theme.ZedTextSecondary
+import com.example.ui.components.AnimatedScoreRing
+import com.example.ui.components.ShimmerCardPlaceholder
+import com.example.ui.components.StudioSectionHeader
+import com.example.ui.components.SubScoreBar
+import com.example.ui.components.scoreGradeLabel
+import com.example.ui.theme.ZedBrandKellyGreen
+import com.example.ui.theme.ZedTheme
 import com.example.ui.viewmodel.DetailDestination
 import com.example.ui.viewmodel.OptimizeSubTab
 import com.example.ui.viewmodel.PrimaryTab
@@ -103,7 +98,9 @@ fun HomeScreen(
     uiState: ZedCraftUiState,
     viewModel: ZedCraftViewModel
 ) {
+    val colors = ZedTheme.colors
     var quickVideoUrl by remember { mutableStateOf("") }
+    var quickVideoError by remember { mutableStateOf<String?>(null) }
     var quickChannelHandle by remember { mutableStateOf("") }
 
     val launchOAuth = rememberYouTubeOAuthLauncher(
@@ -114,7 +111,7 @@ fun HomeScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground),
+            .background(colors.background),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -123,7 +120,7 @@ fun HomeScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. Active Channel Header OR Connect Channel Card
+        // 1. Active Channel Command Banner OR Connect Hero Card
         item {
             if (uiState.activeChannel != null) {
                 ConnectedChannelBannerCard(
@@ -146,47 +143,44 @@ fun HomeScreen(
             }
         }
 
-        // 2. MY VIDEOS (Core Feature: Pick any video to score, optimize & apply directly to YouTube)
+        // Loading Skeleton when fetching channel videos
+        if (uiState.isLoadingChannel && uiState.activeChannelVideos.isEmpty()) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ShimmerCardPlaceholder(height = 108.dp)
+                    ShimmerCardPlaceholder(height = 108.dp)
+                }
+            }
+        }
+
+        // 2. Quick Win Spotlight (VidIQ-caliber priority callout when an underperforming upload is detected)
+        val topQuickWin = uiState.channelHealthReport?.underperformingVideos?.firstOrNull()
+        if (topQuickWin != null) {
+            item {
+                QuickWinSpotlightCard(
+                    video = topQuickWin.first,
+                    diagnosis = topQuickWin.second,
+                    onFixNow = {
+                        viewModel.selectTargetVideoForOptimize(
+                            video = topQuickWin.first,
+                            subTab = OptimizeSubTab.Title,
+                            navigateToOptimize = true,
+                            autoRunOptimizer = true
+                        )
+                    }
+                )
+            }
+        }
+
+        // 3. MY VIDEOS (Core Feature: Pick any video to score, optimize & apply directly to YouTube)
         if (uiState.activeChannelVideos.isNotEmpty()) {
             item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            text = "My Videos (${uiState.activeChannelVideos.size})",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Pick a video to score, optimize & apply changes live to YouTube",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ZedTextSecondary
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = { viewModel.refreshActiveChannel() },
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.4f)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = "Refresh Videos",
-                            tint = ZedCyanPrimary,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Refresh",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ZedCyanPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+                StudioSectionHeader(
+                    title = "My Videos (${uiState.activeChannelVideos.size})",
+                    subtitle = "Tap any upload to score, optimize & publish live to YouTube",
+                    actionLabel = "Refresh",
+                    onAction = { viewModel.refreshActiveChannel() }
+                )
             }
 
             items(
@@ -227,37 +221,53 @@ fun HomeScreen(
             }
         }
 
-        // 3. Owner YouTube Analytics Summary (when connected via OAuth)
+        // 4. Owner YouTube Analytics Summary (when connected via OAuth)
         if (uiState.analyticsSummary != null) {
             item {
                 OwnerAnalyticsCard(summary = uiState.analyticsSummary)
             }
         }
 
-        // 4. Quick Video Deep Analyzer Bar
+        // 5. Instant Video SEO & Packaging Audit Bar
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedCardBorder)
+                colors = CardDefaults.cardColors(containerColor = colors.card),
+                border = BorderStroke(1.dp, colors.border)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Analytics,
-                            contentDescription = "Video Deep Analyzer",
-                            tint = ZedCyanPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Instant Video SEO & Packaging Audit",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(colors.accentPrimary.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Analytics,
+                                contentDescription = "Video Deep Analyzer",
+                                tint = colors.accentPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "Instant Video SEO & Packaging Audit",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "Inspect any public YouTube video's score, tags & AI suggestions",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textSecondary
+                            )
+                        }
                     }
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -265,30 +275,40 @@ fun HomeScreen(
                     ) {
                         OutlinedTextField(
                             value = quickVideoUrl,
-                            onValueChange = { quickVideoUrl = it },
+                            onValueChange = {
+                                quickVideoUrl = it
+                                quickVideoError = null
+                            },
                             placeholder = {
                                 Text(
                                     text = "Paste YouTube Video URL or 11-char ID",
-                                    color = ZedTextMuted,
+                                    color = colors.textMuted,
                                     style = MaterialTheme.typography.bodySmall
                                 )
                             },
                             singleLine = true,
+                            isError = quickVideoError != null,
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("home_quick_video_audit_input"),
                             shape = RoundedCornerShape(14.dp),
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = ZedCyanPrimary,
-                                unfocusedBorderColor = ZedCardBorder,
-                                focusedContainerColor = ZedDarkBackground.copy(alpha = 0.6f),
-                                unfocusedContainerColor = ZedDarkBackground.copy(alpha = 0.6f)
+                                focusedTextColor = colors.textPrimary,
+                                unfocusedTextColor = colors.textPrimary,
+                                focusedBorderColor = colors.accentPrimary,
+                                unfocusedBorderColor = colors.border,
+                                focusedContainerColor = colors.elevated,
+                                unfocusedContainerColor = colors.elevated
                             )
                         )
                         Button(
                             onClick = {
-                                if (quickVideoUrl.isNotBlank()) {
-                                    viewModel.analyzeVideoDeeply(quickVideoUrl)
+                                val trimmed = quickVideoUrl.trim()
+                                if (trimmed.length < 11) {
+                                    quickVideoError = "Enter a valid YouTube video URL or 11-character video ID."
+                                } else {
+                                    quickVideoError = null
+                                    viewModel.analyzeVideoDeeply(trimmed)
                                 }
                             },
                             enabled = quickVideoUrl.isNotBlank(),
@@ -297,23 +317,30 @@ fun HomeScreen(
                                 .testTag("home_quick_video_audit_button"),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = ZedCyanPrimary,
-                                contentColor = ZedDarkBackground
+                                containerColor = colors.accentPrimary,
+                                contentColor = colors.onAccentPrimary
                             )
                         ) {
-                            Text("Audit", fontWeight = FontWeight.Bold)
+                            Text("Audit", fontWeight = FontWeight.ExtraBold)
                         }
+                    }
+                    if (quickVideoError != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = quickVideoError!!,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.error
+                        )
                     }
                 }
             }
         }
 
-        // 5. Creator Power Tools Grid
+        // 6. Creator Power Tools Grid
         item {
-            Text(
-                text = "Creator Growth Suite",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+            StudioSectionHeader(
+                title = "Creator Growth Suite",
+                subtitle = "Studio tools built to optimize clicks, retention & revenue"
             )
             Spacer(modifier = Modifier.height(10.dp))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -324,17 +351,17 @@ fun HomeScreen(
                     QuickSuiteToolCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.AutoAwesome,
-                        title = "Title & Thumbnail Lab",
-                        subtitle = "Score & Apply to YouTube",
-                        accent = ZedCyanPrimary,
+                        title = "Title & Thumb Lab",
+                        subtitle = "Score & Apply Live",
+                        accent = colors.accentPrimary,
                         onClick = { viewModel.selectTab(PrimaryTab.Optimize) }
                     )
                     QuickSuiteToolCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.Search,
-                        title = "Keyword & Trend Radar",
-                        subtitle = "Opportunity vs Difficulty",
-                        accent = ZedPurpleAccent,
+                        title = "Keyword Radar",
+                        subtitle = "Opportunity vs Diff",
+                        accent = colors.accentSecondary,
                         onClick = { viewModel.selectTab(PrimaryTab.Research) }
                     )
                 }
@@ -345,17 +372,17 @@ fun HomeScreen(
                     QuickSuiteToolCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.AttachMoney,
-                        title = "Revenue & Sponsor Calc",
-                        subtitle = "RPM & Brand Deal Rates",
-                        accent = ZedEmeraldSuccess,
+                        title = "Revenue & Sponsor",
+                        subtitle = "RPM & Brand Rates",
+                        accent = colors.success,
                         onClick = { viewModel.openDetailScreen(DetailDestination.RevenueAndSponsorCalculator) }
                     )
                     QuickSuiteToolCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.Checklist,
-                        title = "Launch & YPP Checklist",
-                        subtitle = "Pre-publish & 500/1K tiers",
-                        accent = ZedAmberWarning,
+                        title = "Launch & YPP",
+                        subtitle = "500/1K Milestones",
+                        accent = colors.warning,
                         onClick = { viewModel.openDetailScreen(DetailDestination.LaunchChecklist) }
                     )
                 }
@@ -366,24 +393,24 @@ fun HomeScreen(
                     QuickSuiteToolCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.HealthAndSafety,
-                        title = "Channel Health Audit",
-                        subtitle = "360° Score & Drop Diagnosis",
-                        accent = ZedCyanPrimary,
+                        title = "Channel Health",
+                        subtitle = "360° Audit & Drops",
+                        accent = colors.accentPrimary,
                         onClick = { viewModel.openDetailScreen(DetailDestination.ChannelHealthAudit) }
                     )
                     QuickSuiteToolCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Default.Bookmark,
-                        title = "Saved Ideas Vault",
-                        subtitle = "Offline Scripts & Hooks",
-                        accent = ZedPurpleAccent,
+                        title = "Saved Vault",
+                        subtitle = "Scripts & Hooks",
+                        accent = colors.accentSecondary,
                         onClick = { viewModel.openDetailScreen(DetailDestination.SavedVault) }
                     )
                 }
             }
         }
 
-        // 6. Channel Health & Drop Diagnosis Summary (when channel is connected)
+        // 7. Channel Health & Drop Diagnosis Summary (when channel is connected)
         val health = uiState.channelHealthReport
         if (health != null) {
             item {
@@ -396,11 +423,9 @@ fun HomeScreen(
             // Underperforming Videos Diagnosis
             if (health.underperformingVideos.isNotEmpty()) {
                 item {
-                    Text(
-                        text = "Underperforming Uploads (Fix Packaging Now)",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = ZedAmberWarning
+                    StudioSectionHeader(
+                        title = "Underperforming Uploads",
+                        subtitle = "Videos below channel median — refresh packaging to lift CTR"
                     )
                 }
                 items(
@@ -428,6 +453,79 @@ fun HomeScreen(
 }
 
 @Composable
+private fun QuickWinSpotlightCard(
+    video: YtVideoDetail,
+    diagnosis: String,
+    onFixNow: () -> Unit
+) {
+    val colors = ZedTheme.colors
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.5f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.warning.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Bolt,
+                    contentDescription = "Quick Win",
+                    tint = colors.warning,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "QUICK WIN OPPORTUNITY",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = colors.warning
+                )
+                Text(
+                    text = video.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = diagnosis,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Button(
+                onClick = onFixNow,
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = colors.accentPrimary,
+                    contentColor = colors.onAccentPrimary
+                )
+            ) {
+                Text("Boost", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold)
+            }
+        }
+    }
+}
+
+@Composable
 private fun MyUploadedVideoOptimizeCard(
     video: YtVideoDetail,
     isSelectedTarget: Boolean,
@@ -436,11 +534,12 @@ private fun MyUploadedVideoOptimizeCard(
     onOptimizeThumbnail: () -> Unit,
     onDeepAudit: () -> Unit
 ) {
+    val colors = ZedTheme.colors
     val score = video.quickSeoScore
-    val scoreColor = when {
-        score >= 80 -> ZedEmeraldSuccess
-        score >= 60 -> ZedCyanPrimary
-        else -> ZedAmberWarning
+    val scoreTint = when {
+        score >= 80 -> colors.success
+        score >= 60 -> colors.accentPrimary
+        else -> colors.warning
     }
 
     Card(
@@ -449,10 +548,10 @@ private fun MyUploadedVideoOptimizeCard(
             .clickable { onOptimizeTitle() }
             .testTag("my_video_card_${video.videoId}"),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
+        colors = CardDefaults.cardColors(containerColor = colors.card),
         border = BorderStroke(
             width = if (isSelectedTarget) 1.5.dp else 1.dp,
-            color = if (isSelectedTarget) ZedCyanPrimary else ZedCardBorder
+            color = if (isSelectedTarget) colors.accentPrimary else colors.border
         )
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -465,7 +564,7 @@ private fun MyUploadedVideoOptimizeCard(
                         .width(124.dp)
                         .height(70.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(ZedDarkSurfaceElevated)
+                        .background(colors.elevated)
                 ) {
                     AsyncImage(
                         model = video.thumbnailUrl,
@@ -477,7 +576,7 @@ private fun MyUploadedVideoOptimizeCard(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(4.dp),
-                        color = Color.Black.copy(alpha = 0.78f),
+                        color = Color.Black.copy(alpha = 0.8f),
                         shape = RoundedCornerShape(5.dp)
                     ) {
                         Text(
@@ -496,39 +595,40 @@ private fun MyUploadedVideoOptimizeCard(
                         text = video.title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(
                                 imageVector = Icons.Default.Visibility,
                                 contentDescription = null,
-                                tint = ZedCyanPrimary,
-                                modifier = Modifier.size(14.dp)
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(13.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "${YouTubeApiClient.formatCompact(video.viewCount)} views",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = ZedCyanPrimary,
+                                color = colors.textSecondary,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                         Surface(
-                            color = scoreColor.copy(alpha = 0.16f),
+                            color = scoreTint.copy(alpha = 0.14f),
                             shape = RoundedCornerShape(8.dp),
-                            border = BorderStroke(1.dp, scoreColor.copy(alpha = 0.45f))
+                            border = BorderStroke(1.dp, scoreTint.copy(alpha = 0.45f))
                         ) {
                             Text(
-                                text = "Score $score/100",
+                                text = "SEO $score",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = scoreColor,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = scoreTint,
                                 modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                             )
                         }
@@ -536,7 +636,7 @@ private fun MyUploadedVideoOptimizeCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Direct Optimize Action Pills
             Row(
@@ -546,13 +646,13 @@ private fun MyUploadedVideoOptimizeCard(
                 Button(
                     onClick = onOptimizeTitle,
                     modifier = Modifier
-                        .weight(1.2f)
+                        .weight(1.25f)
                         .height(36.dp)
                         .testTag("optimize_title_btn_${video.videoId}"),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = ZedCyanPrimary,
-                        contentColor = ZedDarkBackground
+                        containerColor = colors.accentPrimary,
+                        contentColor = colors.onAccentPrimary
                     ),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                 ) {
@@ -565,55 +665,58 @@ private fun MyUploadedVideoOptimizeCard(
                     Text(
                         text = "Optimize Title",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1
                     )
                 }
 
                 OutlinedButton(
                     onClick = onOptimizeDescTags,
                     modifier = Modifier
-                        .weight(1.1f)
+                        .weight(1.05f)
                         .height(36.dp),
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, ZedPurpleAccent.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, colors.border),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Description,
                         contentDescription = null,
-                        tint = ZedPurpleAccent,
+                        tint = colors.accentSecondary,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Desc & Tags",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
 
                 OutlinedButton(
                     onClick = onOptimizeThumbnail,
                     modifier = Modifier
-                        .weight(0.95f)
+                        .weight(0.9f)
                         .height(36.dp),
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, ZedEmeraldSuccess.copy(alpha = 0.5f)),
+                    border = BorderStroke(1.dp, colors.border),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Image,
                         contentDescription = null,
-                        tint = ZedEmeraldSuccess,
+                        tint = colors.success,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "Thumb",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White,
-                        fontWeight = FontWeight.SemiBold
+                        color = colors.textPrimary,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
 
@@ -622,12 +725,13 @@ private fun MyUploadedVideoOptimizeCard(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(ZedDarkSurfaceElevated)
+                        .background(colors.elevated)
+                        .border(1.dp, colors.border, RoundedCornerShape(10.dp))
                 ) {
                     Icon(
                         imageVector = Icons.Default.Analytics,
                         contentDescription = "Deep Audit Video",
-                        tint = ZedCyanPrimary,
+                        tint = colors.accentPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -645,11 +749,12 @@ private fun ConnectedChannelBannerCard(
     onSwitchChannel: () -> Unit,
     onOpenHealthAudit: () -> Unit
 ) {
+    val colors = ZedTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-        border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.45f))
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.4f))
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -663,7 +768,7 @@ private fun ConnectedChannelBannerCard(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(CircleShape)
-                        .border(2.dp, ZedCyanPrimary, CircleShape)
+                        .border(2.dp, colors.accentPrimary, CircleShape)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -671,7 +776,8 @@ private fun ConnectedChannelBannerCard(
                         Text(
                             text = channel.title,
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = colors.textPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -680,7 +786,7 @@ private fun ConnectedChannelBannerCard(
                             Icon(
                                 imageVector = Icons.Default.CheckCircle,
                                 contentDescription = "OAuth Connected",
-                                tint = ZedEmeraldSuccess,
+                                tint = colors.success,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -688,86 +794,98 @@ private fun ConnectedChannelBannerCard(
                     Text(
                         text = channel.handle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = ZedCyanPrimary
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.accentPrimary
                     )
                 }
                 IconButton(
                     onClick = onRefresh,
                     enabled = !isLoading,
-                    modifier = Modifier.testTag("refresh_channel_button")
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(colors.elevated)
+                        .testTag("refresh_channel_button")
                 ) {
                     if (isLoading) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(18.dp),
                             strokeWidth = 2.dp,
-                            color = ZedCyanPrimary
+                            color = colors.accentPrimary
                         )
                     } else {
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = "Refresh Channel Stats",
-                            tint = ZedTextSecondary
+                            tint = colors.textSecondary,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            // KPI Stat Pills
+            // 4-Column Glanceable KPI Strip
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 KpiMetricBox(
                     modifier = Modifier.weight(1f),
-                    label = "Subscribers",
+                    label = "Subs",
                     value = YouTubeApiClient.formatCompact(channel.subscriberCount),
-                    accent = ZedCyanPrimary
+                    accent = colors.accentPrimary
                 )
                 KpiMetricBox(
                     modifier = Modifier.weight(1f),
-                    label = "Total Views",
+                    label = "Views",
                     value = YouTubeApiClient.formatCompact(channel.viewCount),
-                    accent = ZedPurpleAccent
+                    accent = colors.accentSecondary
                 )
                 KpiMetricBox(
                     modifier = Modifier.weight(1f),
                     label = "Videos",
                     value = YouTubeApiClient.formatCompact(channel.videoCount),
-                    accent = ZedEmeraldSuccess
+                    accent = colors.success
                 )
                 if (health != null) {
                     KpiMetricBox(
                         modifier = Modifier.weight(1f),
                         label = "Health",
-                        value = "${health.overallHealthScore}/100",
-                        accent = if (health.overallHealthScore >= 75) ZedEmeraldSuccess else ZedAmberWarning
+                        value = "${health.overallHealthScore}",
+                        accent = if (health.overallHealthScore >= 75) colors.success else colors.warning
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(14.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                OutlinedButton(
+                Button(
                     onClick = onOpenHealthAudit,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(40.dp),
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.5f))
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accentPrimary.copy(alpha = 0.14f),
+                        contentColor = colors.accentPrimary
+                    ),
+                    border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.45f)),
+                    contentPadding = PaddingValues(horizontal = 10.dp)
                 ) {
-                    Text("Full Health Report", color = ZedCyanPrimary, style = MaterialTheme.typography.labelMedium)
+                    Text("Full Health Report", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
                     onClick = onSwitchChannel,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(40.dp),
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, ZedCardBorder)
+                    border = BorderStroke(1.dp, colors.border),
+                    contentPadding = PaddingValues(horizontal = 10.dp)
                 ) {
-                    Text("Switch Channel", color = ZedTextSecondary, style = MaterialTheme.typography.labelMedium)
+                    Text("Switch Channel", color = colors.textSecondary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -783,11 +901,12 @@ private fun UnconnectedChannelHeroCard(
     onConnectOAuth: () -> Unit,
     errorMessage: String?
 ) {
+    val colors = ZedTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-        border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.35f))
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.35f))
     ) {
         Column {
             Box(
@@ -796,9 +915,9 @@ private fun UnconnectedChannelHeroCard(
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                ZedPurpleAccent.copy(alpha = 0.36f),
-                                ZedDarkSurfaceElevated,
-                                ZedCyanPrimary.copy(alpha = 0.16f)
+                                ZedBrandKellyGreen.copy(alpha = if (colors.isDark) 0.32f else 0.14f),
+                                colors.elevated,
+                                colors.accentPrimary.copy(alpha = if (colors.isDark) 0.12f else 0.08f)
                             )
                         )
                     )
@@ -813,7 +932,7 @@ private fun UnconnectedChannelHeroCard(
                         painter = painterResource(id = R.drawable.ic_zedcraft_logo),
                         contentDescription = "ZEDCraft Logo",
                         modifier = Modifier
-                            .size(58.dp)
+                            .size(56.dp)
                             .clip(RoundedCornerShape(16.dp))
                     )
                     Column(modifier = Modifier.weight(1f)) {
@@ -821,13 +940,13 @@ private fun UnconnectedChannelHeroCard(
                             text = "Connect Your YouTube Channel",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.ExtraBold,
-                            color = ZedTextPrimary
+                            color = colors.textPrimary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Load your videos, score titles & thumbnails with ZD, and apply changes directly to YouTube.",
+                            text = "Unlock live video scorecards, AI packaging suggestions, and 1-tap YouTube updates.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = ZedTextSecondary
+                            color = colors.textSecondary
                         )
                     }
                 }
@@ -839,12 +958,12 @@ private fun UnconnectedChannelHeroCard(
                     enabled = !isLoading,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(54.dp)
+                        .height(52.dp)
                         .testTag("home_oauth_connect_button"),
-                    shape = RoundedCornerShape(28.dp),
+                    shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = ZedCyanPrimary,
-                        contentColor = ZedDarkBackground
+                        containerColor = colors.accentPrimary,
+                        contentColor = colors.onAccentPrimary
                     )
                 ) {
                     Icon(
@@ -872,7 +991,7 @@ private fun UnconnectedChannelHeroCard(
                         placeholder = {
                             Text(
                                 text = "Or inspect @handle / Channel ID",
-                                color = ZedTextMuted,
+                                color = colors.textMuted,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         },
@@ -880,12 +999,14 @@ private fun UnconnectedChannelHeroCard(
                         modifier = Modifier
                             .weight(1f)
                             .testTag("home_channel_input"),
-                        shape = RoundedCornerShape(18.dp),
+                        shape = RoundedCornerShape(14.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ZedCyanPrimary,
-                            unfocusedBorderColor = ZedCardBorder,
-                            focusedContainerColor = ZedDarkBackground.copy(alpha = 0.6f),
-                            unfocusedContainerColor = ZedDarkBackground.copy(alpha = 0.6f)
+                            focusedTextColor = colors.textPrimary,
+                            unfocusedTextColor = colors.textPrimary,
+                            focusedBorderColor = colors.accentPrimary,
+                            unfocusedBorderColor = colors.border,
+                            focusedContainerColor = colors.elevated,
+                            unfocusedContainerColor = colors.elevated
                         )
                     )
                     OutlinedButton(
@@ -894,17 +1015,17 @@ private fun UnconnectedChannelHeroCard(
                         modifier = Modifier
                             .height(52.dp)
                             .testTag("home_connect_channel_button"),
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.55f))
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.55f))
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
-                                color = ZedCyanPrimary
+                                color = colors.accentPrimary
                             )
                         } else {
-                            Text("Audit", fontWeight = FontWeight.Bold, color = ZedCyanPrimary)
+                            Text("Audit", fontWeight = FontWeight.Bold, color = colors.accentPrimary)
                         }
                     }
                 }
@@ -914,7 +1035,7 @@ private fun UnconnectedChannelHeroCard(
                     Text(
                         text = errorMessage,
                         style = MaterialTheme.typography.bodySmall,
-                        color = ZedCoralError
+                        color = colors.error
                     )
                 }
             }
@@ -929,14 +1050,15 @@ private fun KpiMetricBox(
     value: String,
     accent: Color
 ) {
+    val colors = ZedTheme.colors
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
-        color = ZedDarkSurfaceElevated,
-        border = BorderStroke(1.dp, ZedCardBorder)
+        color = colors.elevated,
+        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.75f))
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp),
+            modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
@@ -946,10 +1068,11 @@ private fun KpiMetricBox(
                 color = accent,
                 maxLines = 1
             )
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = ZedTextSecondary,
+                color = colors.textSecondary,
                 maxLines = 1
             )
         }
@@ -958,26 +1081,35 @@ private fun KpiMetricBox(
 
 @Composable
 private fun OwnerAnalyticsCard(summary: YtAnalyticsSummary) {
+    val colors = ZedTheme.colors
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-        border = BorderStroke(1.dp, ZedEmeraldSuccess.copy(alpha = 0.45f))
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        border = BorderStroke(1.dp, colors.success.copy(alpha = 0.45f))
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.TrendingUp,
-                    contentDescription = "YouTube Analytics Last 28 Days",
-                    tint = ZedEmeraldSuccess,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(colors.success.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.TrendingUp,
+                        contentDescription = "YouTube Analytics Last 28 Days",
+                        tint = colors.success,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = "YouTube Analytics (Last 28 Days)",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = ZedEmeraldSuccess
+                    color = colors.textPrimary
                 )
             }
             Spacer(modifier = Modifier.height(12.dp))
@@ -989,48 +1121,49 @@ private fun OwnerAnalyticsCard(summary: YtAnalyticsSummary) {
                     modifier = Modifier.weight(1f),
                     label = "28d Views",
                     value = YouTubeApiClient.formatCompact(summary.last28DaysViews),
-                    accent = ZedCyanPrimary
+                    accent = colors.accentPrimary
                 )
                 KpiMetricBox(
                     modifier = Modifier.weight(1f),
                     label = "Watch Hrs",
                     value = String.format(Locale.US, "%.1fK", summary.last28DaysWatchTimeMinutes / 60.0 / 1000.0),
-                    accent = ZedPurpleAccent
+                    accent = colors.accentSecondary
                 )
                 KpiMetricBox(
                     modifier = Modifier.weight(1f),
                     label = "Avg View %",
                     value = String.format(Locale.US, "%.1f%%", summary.avgViewPercentage),
-                    accent = ZedEmeraldSuccess
+                    accent = colors.success
                 )
                 KpiMetricBox(
                     modifier = Modifier.weight(1f),
                     label = "Net Subs",
                     value = "+${YouTubeApiClient.formatCompact(summary.subscribersGained - summary.subscribersLost)}",
-                    accent = ZedCyanPrimary
+                    accent = colors.accentPrimary
                 )
             }
             if (summary.topTrafficSources.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = "Top Traffic Sources:",
+                    text = "Top Traffic Sources",
                     style = MaterialTheme.typography.labelSmall,
-                    color = ZedTextSecondary
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textSecondary
                 )
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 summary.topTrafficSources.take(3).forEach { (source, views) ->
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 2.dp),
+                            .padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text(text = source, style = MaterialTheme.typography.bodySmall, color = Color.White)
+                        Text(text = source, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
                         Text(
                             text = "${YouTubeApiClient.formatCompact(views)} views",
                             style = MaterialTheme.typography.bodySmall,
-                            color = ZedCyanPrimary,
-                            fontWeight = FontWeight.SemiBold
+                            color = colors.accentPrimary,
+                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -1044,11 +1177,14 @@ private fun ChannelHealthSummaryCard(
     health: ChannelHealthReport,
     onViewFullAudit: () -> Unit
 ) {
+    val colors = ZedTheme.colors
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onViewFullAudit() },
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-        border = BorderStroke(1.dp, ZedCardBorder)
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        border = BorderStroke(1.dp, colors.border)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -1056,61 +1192,71 @@ private fun ChannelHealthSummaryCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Channel Health & Algorithm Diagnosis",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "${String.format(Locale.US, "%.1f", health.uploadsPerMonth)} uploads/mo • ${health.shortsRatioPercent}% Shorts • ${String.format(Locale.US, "%.1f%%", health.avgEngagementPercent)} avg engagement",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ZedTextSecondary
-                    )
-                }
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = ZedCyanPrimary.copy(alpha = 0.16f),
-                    border = BorderStroke(1.dp, ZedCyanPrimary)
-                ) {
-                    Text(
-                        text = "${health.overallHealthScore}/100",
+                        text = "Channel Health Scorecard",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold,
-                        color = ZedCyanPrimary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                        color = colors.textPrimary
                     )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "${String.format(Locale.US, "%.1f", health.uploadsPerMonth)} uploads/mo • ${health.shortsRatioPercent}% Shorts • ${String.format(Locale.US, "%.1f%%", health.avgEngagementPercent)} engagement",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = colors.accentPrimary.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.4f))
+                    ) {
+                        Text(
+                            text = scoreGradeLabel(health.overallHealthScore),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.accentPrimary,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
                 }
+                Spacer(modifier = Modifier.width(12.dp))
+                AnimatedScoreRing(
+                    score = health.overallHealthScore,
+                    label = "Overall",
+                    size = 82.dp,
+                    strokeWidth = 8.dp
+                )
             }
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            HealthProgressRow("Upload Consistency", health.uploadConsistencyScore)
-            HealthProgressRow("CTR & Packaging Readiness", health.ctrAndPackagingScore)
-            HealthProgressRow("Retention & Chapter Structure", health.retentionAndDurationScore)
-            HealthProgressRow("Audience Engagement Velocity", health.engagementLoyaltyScore)
+            SubScoreBar("Upload Consistency", health.uploadConsistencyScore)
+            SubScoreBar("CTR & Packaging Readiness", health.ctrAndPackagingScore)
+            SubScoreBar("Retention & Chapter Structure", health.retentionAndDurationScore)
+            SubScoreBar("Audience Engagement Velocity", health.engagementLoyaltyScore)
 
             Spacer(modifier = Modifier.height(12.dp))
 
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                color = ZedDarkSurfaceElevated,
-                border = BorderStroke(1.dp, ZedCardBorder)
+                color = colors.elevated,
+                border = BorderStroke(1.dp, colors.border)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Schedule,
                             contentDescription = "Best Upload Schedule",
-                            tint = ZedCyanPrimary,
+                            tint = colors.accentPrimary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "Best Upload Windows: ${health.bestUploadSchedule}",
                             style = MaterialTheme.typography.labelMedium,
-                            color = ZedCyanPrimary,
+                            color = colors.accentPrimary,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -1118,39 +1264,11 @@ private fun ChannelHealthSummaryCard(
                     Text(
                         text = health.dropDiagnosisSummary,
                         style = MaterialTheme.typography.bodySmall,
-                        color = ZedTextSecondary
+                        color = colors.textSecondary
                     )
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun HealthProgressRow(label: String, score: Int) {
-    Column(modifier = Modifier.padding(vertical = 4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(text = label, style = MaterialTheme.typography.labelMedium, color = ZedTextSecondary)
-            Text(
-                text = "$score%",
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (score >= 75) ZedEmeraldSuccess else if (score >= 55) ZedCyanPrimary else ZedAmberWarning
-            )
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        LinearProgressIndicator(
-            progress = { (score / 100f).coerceIn(0f, 1f) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(RoundedCornerShape(4.dp)),
-            color = if (score >= 75) ZedEmeraldSuccess else if (score >= 55) ZedCyanPrimary else ZedAmberWarning,
-            trackColor = ZedDarkBackground
-        )
     }
 }
 
@@ -1163,11 +1281,14 @@ private fun QuickSuiteToolCard(
     accent: Color,
     onClick: () -> Unit
 ) {
+    val colors = ZedTheme.colors
     Card(
-        modifier = modifier.clickable { onClick() },
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-        border = BorderStroke(1.dp, ZedCardBorder)
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        border = BorderStroke(1.dp, colors.border)
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -1177,7 +1298,8 @@ private fun QuickSuiteToolCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.15f)),
+                    .background(accent.copy(alpha = 0.14f))
+                    .border(1.dp, accent.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -1193,13 +1315,14 @@ private fun QuickSuiteToolCard(
                     text = title,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.labelSmall,
-                    color = ZedTextSecondary,
+                    color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1216,16 +1339,15 @@ private fun VideoPerformanceRowCard(
     onClickAudit: () -> Unit,
     onClickOptimize: () -> Unit
 ) {
+    val colors = ZedTheme.colors
+    val statusAccent = if (isWarning) colors.warning else colors.success
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClickAudit() },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-        border = BorderStroke(
-            1.dp,
-            if (isWarning) ZedAmberWarning.copy(alpha = 0.4f) else ZedCardBorder
-        )
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        border = BorderStroke(1.dp, statusAccent.copy(alpha = 0.45f))
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1234,7 +1356,7 @@ private fun VideoPerformanceRowCard(
                         .width(116.dp)
                         .height(66.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(ZedDarkSurfaceElevated)
+                        .background(colors.elevated)
                 ) {
                     AsyncImage(
                         model = video.thumbnailUrl,
@@ -1246,7 +1368,7 @@ private fun VideoPerformanceRowCard(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(4.dp),
-                        color = Color.Black.copy(alpha = 0.78f),
+                        color = Color.Black.copy(alpha = 0.8f),
                         shape = RoundedCornerShape(4.dp)
                     ) {
                         Text(
@@ -1263,6 +1385,7 @@ private fun VideoPerformanceRowCard(
                         text = video.title,
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1274,13 +1397,14 @@ private fun VideoPerformanceRowCard(
                         Text(
                             text = "${YouTubeApiClient.formatCompact(video.viewCount)} views",
                             style = MaterialTheme.typography.labelMedium,
-                            color = ZedCyanPrimary,
+                            color = colors.accentPrimary,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Score ${video.quickSeoScore}/100",
+                            text = "SEO ${video.quickSeoScore}/100",
                             style = MaterialTheme.typography.labelSmall,
-                            color = ZedEmeraldSuccess
+                            color = colors.success,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -1288,7 +1412,7 @@ private fun VideoPerformanceRowCard(
                     Icon(
                         imageVector = Icons.Default.Edit,
                         contentDescription = "Optimize Video",
-                        tint = ZedCyanPrimary
+                        tint = colors.accentPrimary
                     )
                 }
             }
@@ -1296,7 +1420,7 @@ private fun VideoPerformanceRowCard(
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(10.dp),
-                color = if (isWarning) ZedAmberWarning.copy(alpha = 0.12f) else ZedEmeraldSuccess.copy(alpha = 0.12f)
+                color = statusAccent.copy(alpha = 0.12f)
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -1305,14 +1429,15 @@ private fun VideoPerformanceRowCard(
                     Icon(
                         imageVector = if (isWarning) Icons.Default.Warning else Icons.Default.PlayCircleFilled,
                         contentDescription = null,
-                        tint = if (isWarning) ZedAmberWarning else ZedEmeraldSuccess,
+                        tint = statusAccent,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = diagnosisBadge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (isWarning) ZedAmberWarning else ZedEmeraldSuccess
+                        color = statusAccent,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }

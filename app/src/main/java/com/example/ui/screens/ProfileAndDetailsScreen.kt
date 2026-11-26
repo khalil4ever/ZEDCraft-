@@ -107,6 +107,7 @@ import com.example.ui.theme.ZedPurpleAccent
 import com.example.ui.theme.ZedTextPrimary
 import com.example.ui.theme.ZedTextMuted
 import com.example.ui.theme.ZedTextSecondary
+import com.example.ui.theme.ZedTheme
 import com.example.ui.viewmodel.DetailDestination
 import com.example.ui.viewmodel.OptimizeSubTab
 import com.example.ui.viewmodel.ZedCraftUiState
@@ -121,6 +122,7 @@ fun ProfileScreen(
     checklistTotalCount: Int,
     viewModel: ZedCraftViewModel
 ) {
+    val colors = ZedTheme.colors
     val context = LocalContext.current
     val launchOAuth = rememberYouTubeOAuthLauncher(
         onAuthorized = { token -> viewModel.connectWithOAuthToken(token) },
@@ -130,7 +132,7 @@ fun ProfileScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground),
+            .background(colors.background),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -139,8 +141,8 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.4f))
+                colors = CardDefaults.cardColors(containerColor = colors.card),
+                border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.4f))
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     val ch = uiState.activeChannel
@@ -337,8 +339,8 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.35f))
+                colors = CardDefaults.cardColors(containerColor = colors.card),
+                border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.35f))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -351,13 +353,13 @@ fun ProfileScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(ZedCyanPrimary.copy(alpha = 0.15f)),
+                                    .background(colors.accentPrimary.copy(alpha = 0.14f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.SystemUpdateAlt,
                                     contentDescription = "App Updates",
-                                    tint = ZedCyanPrimary,
+                                    tint = colors.accentPrimary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -366,12 +368,13 @@ fun ProfileScreen(
                                 Text(
                                     text = "ZEDCraft App Updates",
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "Installed version: v${BuildConfig.VERSION_NAME}",
+                                    text = "Installed: v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = ZedTextSecondary
+                                    color = colors.textSecondary
                                 )
                             }
                         }
@@ -382,15 +385,15 @@ fun ProfileScreen(
                             modifier = Modifier.testTag("check_github_updates_button"),
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = ZedCyanPrimary,
-                                contentColor = ZedDarkBackground
+                                containerColor = colors.accentPrimary,
+                                contentColor = colors.onAccentPrimary
                             )
                         ) {
                             if (uiState.isCheckingUpdate) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(16.dp),
                                     strokeWidth = 2.dp,
-                                    color = ZedDarkBackground
+                                    color = colors.onAccentPrimary
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Checking...", style = MaterialTheme.typography.labelMedium)
@@ -416,10 +419,10 @@ fun ProfileScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
-                            color = ZedDarkSurfaceElevated,
+                            color = colors.elevated,
                             border = BorderStroke(
                                 1.dp,
-                                if (rel.isUpdateAvailable) ZedEmeraldSuccess.copy(alpha = 0.5f) else ZedCardBorder
+                                if (rel.isUpdateAvailable) colors.success.copy(alpha = 0.5f) else colors.border
                             )
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
@@ -432,20 +435,24 @@ fun ProfileScreen(
                                         text = rel.releaseTitle,
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = if (rel.isUpdateAvailable) ZedEmeraldSuccess else Color.White
+                                        color = if (rel.isUpdateAvailable) colors.success else colors.textPrimary,
+                                        modifier = Modifier.weight(1f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = if (rel.isUpdateAvailable) "UPDATE AVAILABLE" else "UP TO DATE",
                                         style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (rel.isUpdateAvailable) ZedEmeraldSuccess else ZedCyanPrimary
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = if (rel.isUpdateAvailable) colors.success else colors.accentPrimary
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     text = rel.releaseNotes,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = ZedTextSecondary,
+                                    color = colors.textSecondary,
                                     maxLines = 5,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -459,8 +466,8 @@ fun ProfileScreen(
                                             .testTag("profile_install_update_now_button"),
                                         shape = RoundedCornerShape(12.dp),
                                         colors = ButtonDefaults.buttonColors(
-                                            containerColor = ZedEmeraldSuccess,
-                                            contentColor = ZedDarkBackground
+                                            containerColor = colors.success,
+                                            contentColor = colors.onAccentPrimary
                                         )
                                     ) {
                                         Icon(
@@ -471,7 +478,7 @@ fun ProfileScreen(
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = "Update Now (${rel.latestTag})",
-                                            fontWeight = FontWeight.Bold
+                                            fontWeight = FontWeight.ExtraBold
                                         )
                                     }
                                 }
@@ -484,7 +491,7 @@ fun ProfileScreen(
                         Text(
                             text = uiState.updateCheckError,
                             style = MaterialTheme.typography.bodySmall,
-                            color = ZedAmberWarning
+                            color = colors.warning
                         )
                     }
                 }
@@ -496,7 +503,8 @@ fun ProfileScreen(
             Text(
                 text = "About & Preferences",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.textPrimary
             )
         }
 
@@ -505,7 +513,7 @@ fun ProfileScreen(
                 icon = Icons.Default.Info,
                 title = "Credits",
                 subtitle = "About ZEDCraft & Timothy Khalil Tembo",
-                accent = ZedCyanPrimary,
+                accent = colors.accentPrimary,
                 onClick = { viewModel.openDetailScreen(DetailDestination.Credits) }
             )
         }
@@ -515,7 +523,7 @@ fun ProfileScreen(
                 icon = Icons.Default.Policy,
                 title = "Privacy Policy & YouTube Terms",
                 subtitle = "Data protection, local undo backups & official terms",
-                accent = ZedEmeraldSuccess,
+                accent = colors.success,
                 onClick = { viewModel.openDetailScreen(DetailDestination.PrivacyAndTerms) }
             )
         }
@@ -524,8 +532,8 @@ fun ProfileScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedCardBorder)
+                colors = CardDefaults.cardColors(containerColor = colors.card),
+                border = BorderStroke(1.dp, colors.border)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Row(
@@ -537,19 +545,20 @@ fun ProfileScreen(
                             Icon(
                                 imageVector = Icons.Default.DarkMode,
                                 contentDescription = "Dark Theme",
-                                tint = ZedCyanPrimary
+                                tint = colors.accentPrimary
                             )
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "Dark Cyan Glass Theme",
+                                    text = "Obsidian Studio Dark Mode",
                                     style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "Default 2026 OLED studio contrast",
+                                    text = "High-contrast creator studio appearance",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = ZedTextSecondary
+                                    color = colors.textSecondary
                                 )
                             }
                         }
@@ -557,8 +566,8 @@ fun ProfileScreen(
                             checked = uiState.isDarkTheme,
                             onCheckedChange = { viewModel.toggleTheme(it) },
                             colors = SwitchDefaults.colors(
-                                checkedThumbColor = ZedDarkBackground,
-                                checkedTrackColor = ZedCyanPrimary
+                                checkedThumbColor = colors.onAccentPrimary,
+                                checkedTrackColor = colors.accentPrimary
                             )
                         )
                     }
@@ -572,16 +581,16 @@ fun ProfileScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, ZedCardBorder)
+                        border = BorderStroke(1.dp, colors.border)
                     ) {
                         Icon(
                             imageVector = Icons.Default.Delete,
                             contentDescription = null,
-                            tint = ZedTextSecondary,
+                            tint = colors.textSecondary,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Clear Cached Video Lookups", color = ZedTextSecondary)
+                        Text("Clear Cached Video Lookups", color = colors.textSecondary)
                     }
                 }
             }
@@ -597,13 +606,14 @@ private fun ProfileNavRow(
     accent: Color,
     onClick: () -> Unit
 ) {
+    val colors = ZedTheme.colors
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onClick() },
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-        border = BorderStroke(1.dp, ZedCardBorder)
+        colors = CardDefaults.cardColors(containerColor = colors.card),
+        border = BorderStroke(1.dp, colors.border)
     ) {
         Row(
             modifier = Modifier
@@ -615,7 +625,8 @@ private fun ProfileNavRow(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.15f)),
+                    .background(accent.copy(alpha = 0.14f))
+                    .border(1.dp, accent.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -630,12 +641,13 @@ private fun ProfileNavRow(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary
                 )
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = ZedTextSecondary
+                    color = colors.textSecondary
                 )
             }
         }
