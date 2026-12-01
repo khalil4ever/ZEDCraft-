@@ -41,16 +41,16 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Title
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
+import com.example.ui.components.ZedButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.example.ui.components.ZedCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.example.ui.components.ZedIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.ui.components.ZedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -83,8 +83,18 @@ import com.example.ui.components.AnimatedScoreRing
 import com.example.ui.components.ShimmerCardPlaceholder
 import com.example.ui.components.StudioSectionHeader
 import com.example.ui.components.SubScoreBar
+import com.example.ui.components.ZedChartBar
+import com.example.ui.components.ZedColumnChart
+import com.example.ui.components.ZedEyebrow
+import com.example.ui.components.ZedHorizontalBarChart
+import com.example.ui.components.ZedSparklineChart
 import com.example.ui.components.scoreGradeLabel
+import com.example.ui.components.zedBorderBeam
+import com.example.ui.components.zedSpotlight
+import com.example.ui.components.zedStaggeredEntrance
+import com.example.ui.theme.*
 import com.example.ui.theme.ZedBrandKellyGreen
+import com.example.ui.theme.ZedNumericStyle
 import com.example.ui.theme.ZedTheme
 import com.example.ui.viewmodel.DetailDestination
 import com.example.ui.viewmodel.OptimizeSubTab
@@ -116,7 +126,7 @@ fun HomeScreen(
             start = 16.dp,
             end = 16.dp,
             top = 14.dp,
-            bottom = 36.dp
+            bottom = 44.dp
         ),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -126,6 +136,7 @@ fun HomeScreen(
                 ConnectedChannelBannerCard(
                     channel = uiState.activeChannel,
                     health = uiState.channelHealthReport,
+                    recentVideos = uiState.activeChannelVideos,
                     isLoading = uiState.isLoadingChannel,
                     onRefresh = { viewModel.refreshActiveChannel() },
                     onSwitchChannel = { viewModel.setShowOnboardingSheet(true) },
@@ -416,6 +427,7 @@ fun HomeScreen(
             item {
                 ChannelHealthSummaryCard(
                     health = health,
+                    recentVideos = uiState.activeChannelVideos,
                     onViewFullAudit = { viewModel.openDetailScreen(DetailDestination.ChannelHealthAudit) }
                 )
             }
@@ -459,23 +471,29 @@ private fun QuickWinSpotlightCard(
     onFixNow: () -> Unit
 ) {
     val colors = ZedTheme.colors
+    val shape = RoundedCornerShape(20.dp)
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .zedStaggeredEntrance(1)
+            .zedBorderBeam(shape = shape, width = 1.3.dp, durationMs = 4600, beamColor = colors.warning),
+        shape = shape,
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.5f))
+        border = BorderStroke(1.dp, colors.warning.copy(alpha = 0.35f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .zedSpotlight(colors.warning, radiusFraction = 0.85f, alpha = if (colors.isDark) 0.12f else 0.08f)
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.warning.copy(alpha = 0.16f)),
+                    .size(42.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(colors.warning.copy(alpha = 0.14f))
+                    .border(1.dp, colors.warning.copy(alpha = 0.3f), RoundedCornerShape(13.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -487,12 +505,8 @@ private fun QuickWinSpotlightCard(
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "QUICK WIN OPPORTUNITY",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = colors.warning
-                )
+                ZedEyebrow(text = "Quick Win Opportunity", color = colors.warning)
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = video.title,
                     style = MaterialTheme.typography.titleSmall,
@@ -513,7 +527,7 @@ private fun QuickWinSpotlightCard(
             Button(
                 onClick = onFixNow,
                 shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 13.dp, vertical = 9.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = colors.accentPrimary,
                     contentColor = colors.onAccentPrimary
@@ -744,19 +758,31 @@ private fun MyUploadedVideoOptimizeCard(
 private fun ConnectedChannelBannerCard(
     channel: YtChannelDetail,
     health: ChannelHealthReport?,
+    recentVideos: List<YtVideoDetail>,
     isLoading: Boolean,
     onRefresh: () -> Unit,
     onSwitchChannel: () -> Unit,
     onOpenHealthAudit: () -> Unit
 ) {
     val colors = ZedTheme.colors
+    val cardShape = RoundedCornerShape(24.dp)
+    val recentViewTrend = remember(recentVideos) {
+        recentVideos.take(10).reversed().map { it.viewCount.toFloat() }
+    }
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .zedStaggeredEntrance(0)
+            .zedBorderBeam(shape = cardShape, width = 1.4.dp, durationMs = 5400),
+        shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.4f))
+        border = BorderStroke(1.dp, colors.borderStrong.copy(alpha = 0.7f))
     ) {
-        Column(modifier = Modifier.padding(18.dp)) {
+        Column(
+            modifier = Modifier
+                .zedSpotlight(colors.accentPrimary, radiusFraction = 0.9f, alpha = if (colors.isDark) 0.14f else 0.08f)
+                .padding(18.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -772,6 +798,11 @@ private fun ConnectedChannelBannerCard(
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
+                    ZedEyebrow(
+                        text = if (channel.isOAuthMine) "LIVE STUDIO CONNECTED" else "PUBLIC AUDIT MODE",
+                        color = if (channel.isOAuthMine) colors.success else colors.accentPrimary
+                    )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = channel.title,
@@ -805,6 +836,7 @@ private fun ConnectedChannelBannerCard(
                         .size(38.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(colors.elevated)
+                        .border(1.dp, colors.border, RoundedCornerShape(12.dp))
                         .testTag("refresh_channel_button")
                 ) {
                     if (isLoading) {
@@ -826,7 +858,7 @@ private fun ConnectedChannelBannerCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // 4-Column Glanceable KPI Strip
+            // 4-Column Glanceable KPI Strip (tabular numerals)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -859,6 +891,40 @@ private fun ConnectedChannelBannerCard(
                 }
             }
 
+            if (recentViewTrend.size >= 3) {
+                Spacer(modifier = Modifier.height(14.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.elevated,
+                    border = BorderStroke(1.dp, colors.border.copy(alpha = 0.8f))
+                ) {
+                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ZedEyebrow(text = "Upload View Velocity", color = colors.textMuted)
+                            Text(
+                                text = "Last ${recentViewTrend.size} videos",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.textSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        ZedSparklineChart(
+                            values = recentViewTrend,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp),
+                            lineColor = colors.accentPrimary,
+                            contentDescription = "Recent upload views velocity chart"
+                        )
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.height(14.dp))
 
             Row(
@@ -867,7 +933,7 @@ private fun ConnectedChannelBannerCard(
             ) {
                 Button(
                     onClick = onOpenHealthAudit,
-                    modifier = Modifier.weight(1f).height(40.dp),
+                    modifier = Modifier.weight(1f).height(42.dp),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accentPrimary.copy(alpha = 0.14f),
@@ -880,9 +946,9 @@ private fun ConnectedChannelBannerCard(
                 }
                 OutlinedButton(
                     onClick = onSwitchChannel,
-                    modifier = Modifier.weight(1f).height(40.dp),
+                    modifier = Modifier.weight(1f).height(42.dp),
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, colors.border),
+                    border = BorderStroke(1.dp, colors.borderStrong),
                     contentPadding = PaddingValues(horizontal = 10.dp)
                 ) {
                     Text("Switch Channel", color = colors.textSecondary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
@@ -902,22 +968,27 @@ private fun UnconnectedChannelHeroCard(
     errorMessage: String?
 ) {
     val colors = ZedTheme.colors
+    val heroShape = RoundedCornerShape(24.dp)
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .zedStaggeredEntrance(0)
+            .zedBorderBeam(shape = heroShape, width = 1.5.dp, durationMs = 5000),
+        shape = heroShape,
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.35f))
+        border = BorderStroke(1.dp, colors.borderStrong.copy(alpha = 0.7f))
     ) {
         Column {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .zedSpotlight(colors.accentPrimary, radiusFraction = 0.95f, alpha = if (colors.isDark) 0.18f else 0.10f)
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                ZedBrandKellyGreen.copy(alpha = if (colors.isDark) 0.32f else 0.14f),
-                                colors.elevated,
-                                colors.accentPrimary.copy(alpha = if (colors.isDark) 0.12f else 0.08f)
+                                ZedBrandKellyGreen.copy(alpha = if (colors.isDark) 0.28f else 0.12f),
+                                colors.elevated.copy(alpha = 0.7f),
+                                colors.accentPrimary.copy(alpha = if (colors.isDark) 0.10f else 0.06f)
                             )
                         )
                     )
@@ -936,6 +1007,8 @@ private fun UnconnectedChannelHeroCard(
                             .clip(RoundedCornerShape(16.dp))
                     )
                     Column(modifier = Modifier.weight(1f)) {
+                        ZedEyebrow(text = "ZEDCraft Studio 2.0", color = colors.accentPrimary)
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = "Connect Your YouTube Channel",
                             style = MaterialTheme.typography.titleLarge,
@@ -960,7 +1033,7 @@ private fun UnconnectedChannelHeroCard(
                         .fillMaxWidth()
                         .height(52.dp)
                         .testTag("home_oauth_connect_button"),
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accentPrimary,
                         contentColor = colors.onAccentPrimary
@@ -1055,7 +1128,7 @@ private fun KpiMetricBox(
         modifier = modifier,
         shape = RoundedCornerShape(14.dp),
         color = colors.elevated,
-        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.75f))
+        border = BorderStroke(1.dp, colors.border.copy(alpha = 0.85f))
     ) {
         Column(
             modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
@@ -1063,7 +1136,7 @@ private fun KpiMetricBox(
         ) {
             Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium,
+                style = ZedNumericStyle.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize),
                 fontWeight = FontWeight.ExtraBold,
                 color = accent,
                 maxLines = 1
@@ -1086,15 +1159,20 @@ private fun OwnerAnalyticsCard(summary: YtAnalyticsSummary) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        border = BorderStroke(1.dp, colors.success.copy(alpha = 0.45f))
+        border = BorderStroke(1.dp, colors.success.copy(alpha = 0.4f))
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .zedSpotlight(colors.success, radiusFraction = 0.85f, alpha = if (colors.isDark) 0.10f else 0.06f)
+                .padding(16.dp)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(30.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(colors.success.copy(alpha = 0.14f)),
+                        .size(32.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(colors.success.copy(alpha = 0.14f))
+                        .border(1.dp, colors.success.copy(alpha = 0.3f), RoundedCornerShape(10.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -1105,12 +1183,15 @@ private fun OwnerAnalyticsCard(summary: YtAnalyticsSummary) {
                     )
                 }
                 Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "YouTube Analytics (Last 28 Days)",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary
-                )
+                Column {
+                    ZedEyebrow(text = "OWNER ANALYTICS", color = colors.success)
+                    Text(
+                        text = "YouTube Analytics (Last 28 Days)",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary
+                    )
+                }
             }
             Spacer(modifier = Modifier.height(12.dp))
             Row(
@@ -1143,30 +1224,21 @@ private fun OwnerAnalyticsCard(summary: YtAnalyticsSummary) {
                 )
             }
             if (summary.topTrafficSources.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = "Top Traffic Sources",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textSecondary
-                )
-                Spacer(modifier = Modifier.height(6.dp))
-                summary.topTrafficSources.take(3).forEach { (source, views) ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 3.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(text = source, style = MaterialTheme.typography.bodySmall, color = colors.textPrimary)
-                        Text(
-                            text = "${YouTubeApiClient.formatCompact(views)} views",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.accentPrimary,
-                            fontWeight = FontWeight.Bold
+                Spacer(modifier = Modifier.height(14.dp))
+                ZedEyebrow(text = "Top Traffic Sources", color = colors.textMuted)
+                Spacer(modifier = Modifier.height(8.dp))
+                val topSources = summary.topTrafficSources.take(4)
+                ZedHorizontalBarChart(
+                    bars = topSources.mapIndexed { idx, (source, views) ->
+                        ZedChartBar(
+                            label = source,
+                            value = views.toFloat(),
+                            displayValue = "${YouTubeApiClient.formatCompact(views)} views",
+                            highlight = idx == 0
                         )
-                    }
-                }
+                    },
+                    accent = colors.success
+                )
             }
         }
     }
@@ -1175,13 +1247,13 @@ private fun OwnerAnalyticsCard(summary: YtAnalyticsSummary) {
 @Composable
 private fun ChannelHealthSummaryCard(
     health: ChannelHealthReport,
+    recentVideos: List<YtVideoDetail> = emptyList(),
     onViewFullAudit: () -> Unit
 ) {
     val colors = ZedTheme.colors
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onViewFullAudit() },
+        onClick = onViewFullAudit,
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
         border = BorderStroke(1.dp, colors.border)
@@ -1193,6 +1265,8 @@ private fun ChannelHealthSummaryCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
+                    ZedEyebrow(text = "360° DIAGNOSTICS", color = colors.textMuted)
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "Channel Health Scorecard",
                         style = MaterialTheme.typography.titleMedium,
@@ -1226,6 +1300,20 @@ private fun ChannelHealthSummaryCard(
                     label = "Overall",
                     size = 82.dp,
                     strokeWidth = 8.dp
+                )
+            }
+
+            if (recentVideos.size >= 3) {
+                Spacer(modifier = Modifier.height(12.dp))
+                ZedEyebrow(text = "Recent Uploads Comparison", color = colors.textMuted)
+                Spacer(modifier = Modifier.height(6.dp))
+                ZedColumnChart(
+                    values = recentVideos.take(10).reversed().map { it.viewCount.toFloat() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    accent = colors.accentPrimary,
+                    contentDescription = "Recent uploads view comparison chart"
                 )
             }
 
@@ -1283,9 +1371,8 @@ private fun QuickSuiteToolCard(
 ) {
     val colors = ZedTheme.colors
     Card(
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .clickable { onClick() },
+        onClick = onClick,
+        modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
         border = BorderStroke(1.dp, colors.border)
@@ -1298,7 +1385,7 @@ private fun QuickSuiteToolCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.14f))
+                    .background(accent.copy(alpha = 0.13f))
                     .border(1.dp, accent.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {

@@ -33,14 +33,14 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TrendingUp
-import androidx.compose.material3.Button
+import com.example.ui.components.ZedButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.example.ui.components.ZedCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.ui.components.ZedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -65,18 +65,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.theme.ZedAmberWarning
-import com.example.ui.theme.ZedCardBorder
-import com.example.ui.theme.ZedCoralError
-import com.example.ui.theme.ZedCyanPrimary
-import com.example.ui.theme.ZedDarkBackground
-import com.example.ui.theme.ZedDarkSurfaceElevated
-import com.example.ui.theme.ZedEmeraldSuccess
-import com.example.ui.theme.ZedGlassSurface
-import com.example.ui.theme.ZedPurpleAccent
-import com.example.ui.theme.ZedTextMuted
-import com.example.ui.theme.ZedTextSecondary
-import com.example.ui.theme.ZedTheme
+import com.example.ui.components.ZedEyebrow
+import com.example.ui.components.zedBorderBeam
+import com.example.ui.components.zedSpotlight
+import com.example.ui.theme.*
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
@@ -341,14 +333,21 @@ fun OnboardingAndConnectScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Primary Option: Connect YouTube Channel via OAuth 2.0 (Image 1 capsule button + glass card)
+            // Primary Option: Connect YouTube Channel via OAuth 2.0 (2026 flagship card + capsule CTA)
+            val oauthShape = RoundedCornerShape(24.dp)
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zedBorderBeam(shape = oauthShape, width = 1.5.dp, durationMs = 5000),
+                shape = oauthShape,
                 colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.45f))
+                border = BorderStroke(1.dp, ZedGlassBorderStrong.copy(alpha = 0.7f))
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
+                Column(
+                    modifier = Modifier
+                        .zedSpotlight(ZedCyanPrimary, radiusFraction = 0.9f, alpha = if (ZedTheme.colors.isDark) 0.14f else 0.08f)
+                        .padding(18.dp)
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             modifier = Modifier
@@ -366,11 +365,13 @@ fun OnboardingAndConnectScreen(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
+                            ZedEyebrow(text = "RECOMMENDED • FULL LIVE STUDIO", color = ZedCyanPrimary)
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "Connect Your YouTube Channel",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = com.example.ui.theme.ZedTextPrimary
+                                color = ZedTextPrimary
                             )
                             Text(
                                 text = "Load your uploaded videos, get Smart Suggestions, and apply changes live to YouTube.",
@@ -382,7 +383,7 @@ fun OnboardingAndConnectScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Full-Width Pill Button with Circular Trailing Badge (matching Image 1's Login button)
+                    // Full-Width Pill Button with Circular Trailing Badge
                     Button(
                         onClick = launchOAuth,
                         enabled = !isLoading,
@@ -393,7 +394,7 @@ fun OnboardingAndConnectScreen(
                         shape = RoundedCornerShape(28.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ZedCyanPrimary,
-                            contentColor = com.example.ui.theme.ZedOnPrimaryDark
+                            contentColor = ZedOnAccent
                         ),
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
                     ) {
@@ -412,13 +413,13 @@ fun OnboardingAndConnectScreen(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(com.example.ui.theme.ZedBrandKellyGreen.copy(alpha = 0.22f)),
+                                    .background(ZedOnAccent.copy(alpha = 0.14f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.CheckCircle,
                                     contentDescription = null,
-                                    tint = com.example.ui.theme.ZedOnPrimaryDark,
+                                    tint = ZedOnAccent,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

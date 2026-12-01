@@ -1,7 +1,7 @@
 package com.example
 
 import android.os.Bundle
-import android.widget.Toast
+import com.example.ui.components.ZedToast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -65,11 +65,11 @@ import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.example.ui.components.ZedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.example.ui.components.ZedIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -78,10 +78,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.OutlinedButton
+import com.example.ui.components.ZedOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.example.ui.components.ZedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -132,6 +132,20 @@ import com.example.ui.screens.SavedVaultScreen
 import com.example.ui.screens.VideoDeepAnalyzerScreen
 import com.example.ui.screens.ZdAssistantScreen
 import com.example.ui.screens.ZedCraftSplashLoadingScreen
+import com.example.ui.theme.*
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.slideInVertically
+import com.example.ui.components.zedSpecularEdge
+import com.example.ui.components.zedBorderBeam
+import com.example.ui.components.ZedEaseOut
+import com.example.ui.components.ZedToastHost
 import com.example.ui.theme.ZEDCraftTheme
 import com.example.ui.theme.ZedAmberWarning
 import com.example.ui.theme.ZedBrandKellyGreen
@@ -161,8 +175,8 @@ class MainActivity : ComponentActivity() {
         // Initialize Firebase App Check (Debug provider on debug builds + Logcat debug token; Play Integrity on release)
         configureAppCheck(this, intent)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#070B14")),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#070B14"))
+            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#06080A")),
+            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.parseColor("#06080A"))
         )
         setContent {
             val zedViewModel: ZedCraftViewModel = viewModel()
@@ -233,10 +247,10 @@ fun ZedCraftAppShell(
                 context.startActivity(installIntent)
                 viewModel.clearDownloadedApkState()
             }.onFailure { err ->
-                Toast.makeText(
+                ZedToast.makeText(
                     context,
                     "Could not open Android package installer: ${err.localizedMessage ?: "Unknown error"}",
-                    Toast.LENGTH_LONG
+                    ZedToast.LENGTH_LONG
                 ).show()
             }
         } else {
@@ -306,6 +320,7 @@ fun ZedCraftAppShell(
         }
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.background
@@ -404,7 +419,9 @@ fun ZedCraftAppShell(
                         AnimatedContent(
                             targetState = Pair(uiState.selectedTab, uiState.activeDetailScreen),
                             transitionSpec = {
-                                fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(150))
+                                (fadeIn(animationSpec = tween(240, easing = ZedEaseOut)) +
+                                    slideInVertically(animationSpec = tween(320, easing = ZedEaseOut)) { full -> full / 48 }) togetherWith
+                                    fadeOut(animationSpec = tween(120))
                             },
                             label = "zedcraft_screen_transition"
                         ) { (tab, detail) ->
@@ -478,6 +495,14 @@ fun ZedCraftAppShell(
             }
         }
     }
+
+    // Sonner-style floating toast stack (sits above the floating dock)
+    ZedToastHost(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = safeBottomInset + if (isExpandedScreen || imeVisible) 20.dp else 92.dp)
+    )
+    }
 }
 
 @Composable
@@ -496,7 +521,7 @@ private fun FixedAppHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.surface)
+            .background(colors.background)
             .padding(top = safeTopInset)
     ) {
         Row(
@@ -627,7 +652,7 @@ private fun FixedAppHeader(
                 }
             }
         }
-        HorizontalDivider(color = colors.border.copy(alpha = 0.6f))
+        HorizontalDivider(color = colors.border.copy(alpha = 0.7f), thickness = 0.8.dp)
     }
 }
 
@@ -638,47 +663,100 @@ private fun ZedCraftBottomNavigationBar(
     onSelectTab: (PrimaryTab) -> Unit
 ) {
     val colors = ZedTheme.colors
-    Column(
+    val tabs = PrimaryTab.entries
+    val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
+    val dockShape = RoundedCornerShape(26.dp)
+
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.surface)
-            .padding(bottom = safeBottomInset)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(colors.background.copy(alpha = 0f), colors.background)
+                )
+            )
+            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = safeBottomInset + 6.dp)
     ) {
-        HorizontalDivider(color = colors.border.copy(alpha = 0.6f))
-        NavigationBar(
-            containerColor = colors.surface,
-            contentColor = colors.textPrimary,
-            tonalElevation = 0.dp,
-            windowInsets = WindowInsets(0, 0, 0, 0)
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp)
+                .shadow(
+                    elevation = if (colors.isDark) 24.dp else 14.dp,
+                    shape = dockShape,
+                    ambientColor = Color.Black.copy(alpha = 0.4f),
+                    spotColor = Color.Black.copy(alpha = 0.4f)
+                )
+                .clip(dockShape)
+                .background(colors.dock)
+                .border(1.dp, colors.borderStrong.copy(alpha = 0.7f), dockShape)
+                .zedSpecularEdge(colors.sheen)
+                .padding(5.dp)
         ) {
-            PrimaryTab.entries.forEach { tab ->
-                val isSelected = selectedTab == tab
-                NavigationBarItem(
-                    selected = isSelected,
-                    onClick = { onSelectTab(tab) },
-                    icon = {
+            val itemWidth = maxWidth / tabs.size
+            val indicatorOffset by animateDpAsState(
+                targetValue = itemWidth * selectedIndex,
+                animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
+                label = "dock_indicator_offset"
+            )
+            // Sliding active pill
+            Box(
+                modifier = Modifier
+                    .offset(x = indicatorOffset)
+                    .width(itemWidth)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(21.dp))
+                    .background(colors.accentPrimary.copy(alpha = if (colors.isDark) 0.13f else 0.10f))
+                    .border(1.dp, colors.accentPrimary.copy(alpha = 0.22f), RoundedCornerShape(21.dp))
+            )
+            Row(modifier = Modifier.fillMaxSize()) {
+                tabs.forEach { tab ->
+                    val isSelected = selectedTab == tab
+                    val tint by animateColorAsState(
+                        targetValue = if (isSelected) colors.accentPrimary else colors.textMuted,
+                        animationSpec = tween(220, easing = ZedEaseOut),
+                        label = "dock_tint_${tab.name}"
+                    )
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.08f else 1f,
+                        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
+                        label = "dock_icon_scale_${tab.name}"
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(21.dp))
+                            .selectable(
+                                selected = isSelected,
+                                role = Role.Tab,
+                                onClick = { onSelectTab(tab) }
+                            )
+                            .testTag("bottom_tab_${tab.name.lowercase()}"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
                         Icon(
                             imageVector = tab.toIcon(),
                             contentDescription = tab.label,
-                            modifier = Modifier.size(22.dp)
+                            tint = tint,
+                            modifier = Modifier
+                                .size(21.dp)
+                                .graphicsLayer {
+                                    scaleX = iconScale
+                                    scaleY = iconScale
+                                }
                         )
-                    },
-                    label = {
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = tab.label,
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (isSelected) colors.textPrimary else colors.textMuted,
+                            maxLines = 1
                         )
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = colors.onAccentPrimary,
-                        selectedTextColor = colors.accentPrimary,
-                        indicatorColor = colors.accentPrimary,
-                        unselectedIconColor = colors.textSecondary,
-                        unselectedTextColor = colors.textSecondary
-                    ),
-                    modifier = Modifier.testTag("bottom_tab_${tab.name.lowercase()}")
-                )
+                    }
+                }
             }
         }
     }
@@ -692,44 +770,52 @@ private fun ZedCraftNavigationRail(
     onSelectTab: (PrimaryTab) -> Unit
 ) {
     val colors = ZedTheme.colors
-    NavigationRail(
-        containerColor = colors.surface,
-        contentColor = colors.textPrimary,
-        windowInsets = WindowInsets(0, 0, 0, 0),
-        modifier = Modifier
-            .fillMaxHeight()
-            .background(colors.surface)
-            .padding(top = safeTopInset, bottom = safeBottomInset)
-    ) {
-        Spacer(modifier = Modifier.height(12.dp))
-        PrimaryTab.entries.forEach { tab ->
-            val isSelected = selectedTab == tab
-            NavigationRailItem(
-                selected = isSelected,
-                onClick = { onSelectTab(tab) },
-                icon = {
-                    Icon(
-                        imageVector = tab.toIcon(),
-                        contentDescription = tab.label
-                    )
-                },
-                label = {
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium
-                    )
-                },
-                colors = NavigationRailItemDefaults.colors(
-                    selectedIconColor = colors.onAccentPrimary,
-                    selectedTextColor = colors.accentPrimary,
-                    indicatorColor = colors.accentPrimary,
-                    unselectedIconColor = colors.textSecondary,
-                    unselectedTextColor = colors.textSecondary
-                ),
-                modifier = Modifier.testTag("rail_tab_${tab.name.lowercase()}")
-            )
+    Row(modifier = Modifier.fillMaxHeight()) {
+        NavigationRail(
+            containerColor = colors.surface,
+            contentColor = colors.textPrimary,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            modifier = Modifier
+                .fillMaxHeight()
+                .background(colors.surface)
+                .padding(top = safeTopInset, bottom = safeBottomInset)
+        ) {
+            Spacer(modifier = Modifier.height(12.dp))
+            PrimaryTab.entries.forEach { tab ->
+                val isSelected = selectedTab == tab
+                NavigationRailItem(
+                    selected = isSelected,
+                    onClick = { onSelectTab(tab) },
+                    icon = {
+                        Icon(
+                            imageVector = tab.toIcon(),
+                            contentDescription = tab.label
+                        )
+                    },
+                    label = {
+                        Text(
+                            text = tab.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                        )
+                    },
+                    colors = NavigationRailItemDefaults.colors(
+                        selectedIconColor = colors.accentPrimary,
+                        selectedTextColor = colors.textPrimary,
+                        indicatorColor = colors.accentPrimary.copy(alpha = 0.14f),
+                        unselectedIconColor = colors.textMuted,
+                        unselectedTextColor = colors.textMuted
+                    ),
+                    modifier = Modifier.testTag("rail_tab_${tab.name.lowercase()}")
+                )
+            }
         }
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .width(1.dp)
+                .background(colors.border)
+        )
     }
 }
 
@@ -870,16 +956,17 @@ private fun ZedCraftGlowingUpdateModal(
                             )
                         )
                         .border(
-                            width = 1.8.dp,
+                            width = 1.dp,
                             brush = Brush.linearGradient(
                                 colors = listOf(
-                                    ZedCyanPrimary.copy(alpha = pulseAlpha),
-                                    com.example.ui.theme.ZedBrandKellyGreen.copy(alpha = pulseAlpha),
-                                    ZedCyanPrimary.copy(alpha = pulseAlpha * 0.8f)
+                                    ZedCyanPrimary.copy(alpha = pulseAlpha * 0.45f),
+                                    ZedCardBorder,
+                                    com.example.ui.theme.ZedBrandKellyGreen.copy(alpha = pulseAlpha * 0.45f)
                                 )
                             ),
                             shape = RoundedCornerShape(28.dp)
                         )
+                        .zedBorderBeam(shape = RoundedCornerShape(28.dp), width = 1.6.dp, durationMs = 4200)
                         .padding(24.dp)
                 ) {
                     AnimatedContent(

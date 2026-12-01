@@ -5,7 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
+import com.example.ui.components.ZedToast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,6 +55,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.*
 import com.example.ui.theme.ZedCardBorder
 import com.example.ui.theme.ZedCyanPrimary
 import com.example.ui.theme.ZedDarkBackground
@@ -619,7 +620,7 @@ private fun ZdCodeBlockCard(
                         .clickable {
                             val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             cb?.setPrimaryClip(ClipData.newPlainText("Code Block", code))
-                            Toast.makeText(context, "Code copied", Toast.LENGTH_SHORT).show()
+                            ZedToast.makeText(context, "Code copied", ZedToast.LENGTH_SHORT).show()
                         }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically

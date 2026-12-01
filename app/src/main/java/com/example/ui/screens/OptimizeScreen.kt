@@ -9,7 +9,7 @@ import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
-import android.widget.Toast
+import com.example.ui.components.ZedToast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,21 +66,21 @@ import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.example.ui.components.ZedButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.example.ui.components.ZedCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.example.ui.components.ZedIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.ui.components.ZedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.example.ui.components.ZedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -109,21 +109,15 @@ import com.example.data.local.VideoRevisionBackupEntity
 import com.example.data.remote.YouTubeApiClient
 import com.example.data.remote.YouTubeWriteOutcome
 import com.example.data.remote.YtVideoDetail
+import com.example.ui.components.AnimatedScoreRing
+import com.example.ui.components.ShimmerCardPlaceholder
+import com.example.ui.components.ZedEyebrow
+import com.example.ui.components.ZedSegmentedMeter
 import com.example.ui.components.ZdMarkdownMessage
 import com.example.ui.components.stripMarkdownToCleanText
-import com.example.ui.theme.ZedAmberWarning
-import com.example.ui.theme.ZedCardBorder
-import com.example.ui.theme.ZedCoralError
-import com.example.ui.theme.ZedCyanPrimary
-import com.example.ui.theme.ZedDarkBackground
-import com.example.ui.theme.ZedDarkSurfaceElevated
-import com.example.ui.components.ShimmerCardPlaceholder
-import com.example.ui.theme.ZedEmeraldSuccess
-import com.example.ui.theme.ZedGlassSurface
-import com.example.ui.theme.ZedPurpleAccent
-import com.example.ui.theme.ZedTextMuted
-import com.example.ui.theme.ZedTextSecondary
-import com.example.ui.theme.ZedTheme
+import com.example.ui.components.zedBorderBeam
+import com.example.ui.components.zedSpotlight
+import com.example.ui.theme.*
 import com.example.ui.viewmodel.OptimizeSubTab
 import com.example.ui.viewmodel.ZedCraftUiState
 import com.example.ui.viewmodel.ZedCraftViewModel
@@ -203,7 +197,7 @@ fun OptimizeScreen(
                         text = "Channel Verification Needed",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = ZedTextPrimary
                     )
                 }
             },
@@ -398,7 +392,7 @@ private fun LiveYouTubeWriteConfirmDialog(
                     text = "This will change your live video on YouTube.",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = ZedTextPrimary
                 )
             }
         },
@@ -564,7 +558,7 @@ private fun TargetYouTubeVideoSelectorCard(
                                         text = vid.title,
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White,
+                                        color = ZedTextPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -614,7 +608,7 @@ private fun LiveYouTubeApplyStatusCard(
                 Text(
                     text = "Backing up current snippet & applying update to your live YouTube video...",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White,
+                    color = ZedTextPrimary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
@@ -864,7 +858,7 @@ private fun BeforeAfterPreviewCard(
                     Text(
                         text = afterText,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White,
+                        color = ZedTextPrimary,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 6,
                         overflow = TextOverflow.Ellipsis
@@ -996,7 +990,7 @@ private fun DataSourceAndPatternsCard(res: TitleOptimizerResponse) {
                     text = "Winning Patterns Found in Top-Ranking Videos:",
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = ZedTextPrimary
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 res.searchPatternsSummary.take(4).forEach { pattern ->
@@ -1223,7 +1217,7 @@ private fun TitleOptimizerSection(
                     onUseThisTitle = {
                         selectedSuggestedTitle = item.title
                         viewModel.useSuggestedTitle(item.title)
-                        Toast.makeText(context, "Loaded title into editor!", Toast.LENGTH_SHORT).show()
+                        ZedToast.makeText(context, "Loaded title into editor!", ZedToast.LENGTH_SHORT).show()
                     },
                     onApplyNow = {
                         selectedSuggestedTitle = item.title
@@ -1241,7 +1235,7 @@ private fun TitleOptimizerSection(
                             content = "Tag: ${item.tagBadge} | Score: ${item.score}/100\nWhy it works: ${item.whyItWorks}",
                             tags = item.tagBadge
                         )
-                        Toast.makeText(context, "Saved title to Vault!", Toast.LENGTH_SHORT).show()
+                        ZedToast.makeText(context, "Saved title to Vault!", ZedToast.LENGTH_SHORT).show()
                     }
                 )
             }
@@ -1303,7 +1297,7 @@ private fun TitleOptimizerSection(
                                 color = ZedPurpleAccent
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Scoring...", color = Color.White)
+                            Text("Scoring...", color = ZedTextPrimary)
                         } else {
                             Icon(
                                 imageVector = Icons.Default.Speed,
@@ -1312,7 +1306,7 @@ private fun TitleOptimizerSection(
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Score My Title", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Score My Title", color = ZedTextPrimary, fontWeight = FontWeight.Bold)
                         }
                     }
 
@@ -1397,17 +1391,26 @@ private fun TitleSuggestionCard(
         else -> ZedEmeraldSuccess
     }
 
+    val cardShape = RoundedCornerShape(18.dp)
+    val isTopPick = index == 1
     Card(
+        onClick = onSelect,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onSelect() },
-        shape = RoundedCornerShape(16.dp),
+            .then(
+                if (isTopPick) {
+                    Modifier.zedBorderBeam(shape = cardShape, width = 1.4.dp, durationMs = 4800)
+                } else {
+                    Modifier
+                }
+            ),
+        shape = cardShape,
         colors = CardDefaults.cardColors(
             containerColor = if (isSelected) ZedDarkSurfaceElevated else ZedGlassSurface
         ),
         border = BorderStroke(
-            width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) ZedCyanPrimary else ZedCardBorder
+            width = if (isSelected || isTopPick) 1.4.dp else 1.dp,
+            color = if (isSelected) ZedCyanPrimary else if (isTopPick) ZedCyanPrimary.copy(alpha = 0.45f) else ZedCardBorder
         )
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
@@ -1422,27 +1425,28 @@ private fun TitleSuggestionCard(
                 ) {
                     if (index != null) {
                         Surface(
-                            shape = RoundedCornerShape(6.dp),
-                            color = ZedDarkBackground
+                            shape = RoundedCornerShape(7.dp),
+                            color = if (isTopPick) ZedCyanPrimary.copy(alpha = 0.16f) else ZedDarkBackground,
+                            border = if (isTopPick) BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.4f)) else null
                         ) {
                             Text(
-                                text = "#$index",
+                                text = if (isTopPick) "#1 TOP PICK" else "#$index",
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
+                                fontWeight = FontWeight.ExtraBold,
                                 color = ZedCyanPrimary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                             )
                         }
                     }
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = tagColor.copy(alpha = 0.18f),
-                        border = BorderStroke(1.dp, tagColor.copy(alpha = 0.55f))
+                        color = tagColor.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, tagColor.copy(alpha = 0.45f))
                     ) {
                         Text(
                             text = item.tagBadge.ifBlank { item.framework },
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
+                            color = ZedTextPrimary,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
@@ -1457,7 +1461,8 @@ private fun TitleSuggestionCard(
                     Spacer(modifier = Modifier.width(8.dp))
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = ZedEmeraldSuccess.copy(alpha = 0.16f)
+                        color = ZedEmeraldSuccess.copy(alpha = 0.16f),
+                        border = BorderStroke(1.dp, ZedEmeraldSuccess.copy(alpha = 0.35f))
                     ) {
                         Text(
                             text = "${item.score}/100",
@@ -1475,7 +1480,7 @@ private fun TitleSuggestionCard(
                 text = item.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = ZedTextPrimary
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
@@ -1541,7 +1546,7 @@ private fun TitleSuggestionCard(
                         Text(
                             text = item.mobileFeedPreview.ifBlank { item.title },
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
+                            color = ZedTextPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1625,7 +1630,7 @@ private fun TitleSuggestionCard(
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Use This Title", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                        Text("Use This Title", style = MaterialTheme.typography.labelSmall, color = ZedTextPrimary)
                     }
                     IconButton(
                         onClick = onSave,
@@ -1881,7 +1886,7 @@ private fun DescriptionOptimizerSection(
                                 text = "Smart Description Variations (${res.descriptionVariations.size})",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = ZedTextPrimary
                             )
                             OutlinedButton(
                                 onClick = { viewModel.runTitleDescTagsOptimizer(forceRefreshSearch = true) },
@@ -1928,7 +1933,7 @@ private fun DescriptionOptimizerSection(
                                             text = variation.label,
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (isSelected) ZedCyanPrimary else Color.White,
+                                            color = if (isSelected) ZedCyanPrimary else ZedTextPrimary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -1962,7 +1967,7 @@ private fun DescriptionOptimizerSection(
                                     Text(
                                         text = activeVar.firstTwoLinesHook,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White
+                                        color = ZedTextPrimary
                                     )
                                     if (activeVar.keywordsUsed.isNotEmpty()) {
                                         Spacer(modifier = Modifier.height(8.dp))
@@ -2001,7 +2006,7 @@ private fun DescriptionOptimizerSection(
                                 Button(
                                     onClick = {
                                         viewModel.useSuggestedDescription(editableOptimizedDesc)
-                                        Toast.makeText(context, "Loaded into Description Editor!", Toast.LENGTH_SHORT).show()
+                                        ZedToast.makeText(context, "Loaded into Description Editor!", ZedToast.LENGTH_SHORT).show()
                                     },
                                     modifier = Modifier.weight(1f),
                                     shape = RoundedCornerShape(10.dp),
@@ -2063,7 +2068,7 @@ private fun DescriptionOptimizerSection(
                                         title = uiState.optimizeTitleInput.ifBlank { "SEO Description" },
                                         content = editableOptimizedDesc
                                     )
-                                    Toast.makeText(context, "Saved description to Vault!", Toast.LENGTH_SHORT).show()
+                                    ZedToast.makeText(context, "Saved description to Vault!", ZedToast.LENGTH_SHORT).show()
                                 }
                             ) {
                                 Icon(imageVector = Icons.Default.BookmarkAdd, contentDescription = "Save", tint = ZedCyanPrimary)
@@ -2266,7 +2271,7 @@ private fun TagsAndHashtagsOptimizerSection(
                                     text = "3 Best Hashtags for Description",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color.White
+                                    color = ZedTextPrimary
                                 )
                                 Text(
                                     text = "Tap any hashtag to copy one, or copy all 3.",
@@ -2289,7 +2294,7 @@ private fun TagsAndHashtagsOptimizerSection(
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text("Copy All 3", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                                Text("Copy All 3", style = MaterialTheme.typography.labelSmall, color = ZedTextPrimary)
                             }
                         }
 
@@ -2319,7 +2324,7 @@ private fun TagsAndHashtagsOptimizerSection(
                                             text = hashtag,
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White,
+                                            color = ZedTextPrimary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -2388,6 +2393,21 @@ private fun TagsAndHashtagsOptimizerSection(
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
+                    val tagBudgetFraction = (editableTagsCsv.length / 500f).coerceIn(0f, 1f)
+                    val tagBudgetColor = when {
+                        editableTagsCsv.length > 480 -> ZedCoralError
+                        editableTagsCsv.length > 420 -> ZedAmberWarning
+                        else -> ZedEmeraldSuccess
+                    }
+                    ZedSegmentedMeter(
+                        fraction = tagBudgetFraction,
+                        modifier = Modifier.fillMaxWidth(),
+                        segments = 25,
+                        activeColor = tagBudgetColor,
+                        height = 8.dp
+                    )
+
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     // Add a custom tag row
                     Row(
@@ -2417,7 +2437,7 @@ private fun TagsAndHashtagsOptimizerSection(
                                         viewModel.addSmartTagToList(clean)
                                         customTagToAdd = ""
                                     } else {
-                                        Toast.makeText(context, "Would exceed YouTube's 500-char tag limit", Toast.LENGTH_SHORT).show()
+                                        ZedToast.makeText(context, "Would exceed YouTube's 500-char tag limit", ZedToast.LENGTH_SHORT).show()
                                     }
                                 }
                             },
@@ -2465,7 +2485,7 @@ private fun TagsAndHashtagsOptimizerSection(
                                             text = tag,
                                             style = MaterialTheme.typography.labelMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White
+                                            color = ZedTextPrimary
                                         )
                                         Text(
                                             text = commonalityLabel,
@@ -2757,28 +2777,41 @@ private fun ThumbnailPickerSlot(
 
 @Composable
 private fun ThumbnailVisionResultCard(res: ThumbnailVisionResponse) {
+    val cardShape = RoundedCornerShape(22.dp)
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .zedBorderBeam(shape = cardShape, width = 1.4.dp, durationMs = 5200),
+        shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-        border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.45f))
+        border = BorderStroke(1.dp, ZedGlassBorderStrong.copy(alpha = 0.7f))
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .zedSpotlight(ZedCyanPrimary, radiusFraction = 0.85f, alpha = if (ZedTheme.colors.isDark) 0.12f else 0.07f)
+                .padding(16.dp)
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "ZD Vision Thumbnail Score",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "${res.overallScore}/100",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = if (res.overallScore >= 75) ZedEmeraldSuccess else ZedAmberWarning
+                Column(modifier = Modifier.weight(1f)) {
+                    ZedEyebrow(text = "GEMINI VISION CTR LAB", color = ZedCyanPrimary)
+                    Spacer(modifier = Modifier.height(3.dp))
+                    Text(
+                        text = "ZD Vision Thumbnail Score",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = ZedTextPrimary
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                AnimatedScoreRing(
+                    score = res.overallScore,
+                    label = "CTR",
+                    size = 74.dp,
+                    strokeWidth = 7.dp
                 )
             }
 
@@ -2798,7 +2831,7 @@ private fun ThumbnailVisionResultCard(res: ThumbnailVisionResponse) {
             Text(
                 text = res.mobileSquintTestVerdict,
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White
+                color = ZedTextPrimary
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -2826,7 +2859,7 @@ private fun ThumbnailVisionResultCard(res: ThumbnailVisionResponse) {
                     Text(
                         text = "• $step",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White,
+                        color = ZedTextPrimary,
                         modifier = Modifier.padding(vertical = 2.dp)
                     )
                 }
@@ -2980,7 +3013,7 @@ private fun ScriptAndHookSection(
                                         title = uiState.optimizeTopicInput.ifBlank { "Video Script" },
                                         content = cleanScript
                                     )
-                                    Toast.makeText(context, "Saved script to Vault!", Toast.LENGTH_SHORT).show()
+                                    ZedToast.makeText(context, "Saved script to Vault!", ZedToast.LENGTH_SHORT).show()
                                 }
                             ) {
                                 Icon(imageVector = Icons.Default.BookmarkAdd, contentDescription = "Save", tint = ZedCyanPrimary)
@@ -3065,14 +3098,14 @@ private fun ShortsRepurposeSection(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ZedPurpleAccent,
-                        contentColor = Color.White
+                        contentColor = ZedOnAccentSecondary
                     )
                 ) {
                     if (uiState.isOptimizing) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = Color.White
+                            color = ZedOnAccentSecondary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Planning 3 Vertical Shorts...")
@@ -3124,7 +3157,7 @@ private fun ShortsRepurposeSection(
 private fun copyToClipboard(context: Context, label: String, text: String) {
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
-    Toast.makeText(context, "$label copied to clipboard", Toast.LENGTH_SHORT).show()
+    ZedToast.makeText(context, "$label copied to clipboard", ZedToast.LENGTH_SHORT).show()
 }
 
 private fun loadBitmapFromUri(context: Context, uri: Uri): Bitmap? {

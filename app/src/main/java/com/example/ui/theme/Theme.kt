@@ -33,43 +33,60 @@ data class ZedExtendedColors(
     val textMuted: Color,
     val success: Color,
     val warning: Color,
-    val error: Color
+    val error: Color,
+    val borderStrong: Color = border,
+    val onAccentSecondary: Color = onAccentPrimary,
+    val info: Color = accentSecondary,
+    /** Specular top-edge highlight used on premium surfaces. */
+    val sheen: Color = Color.Transparent,
+    /** Floating dock / glass container color. */
+    val dock: Color = surface
 )
 
 private val DarkExtendedColors = ZedExtendedColors(
     isDark = true,
-    background = ZedBgPrimary,
-    surface = ZedBgSecondary,
-    card = ZedSurfaceCard,
-    elevated = ZedSurfaceElevated,
-    border = ZedGlassBorder,
-    accentPrimary = ZedBrandVoltLime,
-    onAccentPrimary = ZedOnPrimaryDark,
-    accentSecondary = ZedBrandLegibleGreen,
-    textPrimary = ZedTextPrimary,
-    textSecondary = ZedTextSecondary,
-    textMuted = ZedTextMuted,
-    success = ZedSuccess,
-    warning = ZedWarning,
-    error = ZedError
+    background = ZedDarkPalette.bg,
+    surface = ZedDarkPalette.surface,
+    card = ZedDarkPalette.card,
+    elevated = ZedDarkPalette.elevated,
+    border = ZedDarkPalette.border,
+    accentPrimary = ZedDarkPalette.accent,
+    onAccentPrimary = ZedDarkPalette.onAccent,
+    accentSecondary = ZedDarkPalette.accentSecondary,
+    textPrimary = ZedDarkPalette.textPrimary,
+    textSecondary = ZedDarkPalette.textSecondary,
+    textMuted = ZedDarkPalette.textMuted,
+    success = ZedDarkPalette.success,
+    warning = ZedDarkPalette.warning,
+    error = ZedDarkPalette.error,
+    borderStrong = ZedDarkPalette.borderStrong,
+    onAccentSecondary = ZedDarkPalette.onAccentSecondary,
+    info = ZedDarkPalette.info,
+    sheen = Color.White.copy(alpha = 0.06f),
+    dock = Color(0xF20E1317)
 )
 
 private val LightExtendedColors = ZedExtendedColors(
     isDark = false,
-    background = ZedLightBg,
-    surface = ZedLightSurface,
-    card = ZedLightCard,
-    elevated = ZedLightElevated,
-    border = ZedLightBorder,
-    accentPrimary = ZedLightPrimary,
-    onAccentPrimary = Color.White,
-    accentSecondary = ZedLightSecondary,
-    textPrimary = ZedLightTextPrimary,
-    textSecondary = ZedLightTextSecondary,
-    textMuted = ZedLightTextMuted,
-    success = Color(0xFF15803D),
-    warning = Color(0xFFD97706),
-    error = Color(0xFFDC2626)
+    background = ZedLightPalette.bg,
+    surface = ZedLightPalette.surface,
+    card = ZedLightPalette.card,
+    elevated = ZedLightPalette.elevated,
+    border = ZedLightPalette.border,
+    accentPrimary = ZedLightPalette.accent,
+    onAccentPrimary = ZedLightPalette.onAccent,
+    accentSecondary = ZedLightPalette.accentSecondary,
+    textPrimary = ZedLightPalette.textPrimary,
+    textSecondary = ZedLightPalette.textSecondary,
+    textMuted = ZedLightPalette.textMuted,
+    success = ZedLightPalette.success,
+    warning = ZedLightPalette.warning,
+    error = ZedLightPalette.error,
+    borderStrong = ZedLightPalette.borderStrong,
+    onAccentSecondary = ZedLightPalette.onAccentSecondary,
+    info = ZedLightPalette.info,
+    sheen = Color.White.copy(alpha = 0.7f),
+    dock = Color(0xF7FFFFFF)
 )
 
 val LocalZedColors = staticCompositionLocalOf { DarkExtendedColors }
@@ -81,53 +98,65 @@ object ZedTheme {
 }
 
 private val ZedDarkColorScheme = darkColorScheme(
-    primary = ZedBrandVoltLime,
-    onPrimary = ZedOnPrimaryDark,
-    primaryContainer = Color(0xFF192B1B),
+    primary = ZedDarkPalette.accent,
+    onPrimary = ZedDarkPalette.onAccent,
+    primaryContainer = Color(0xFF1A2A10),
     onPrimaryContainer = ZedBrandVoltLime,
-    secondary = ZedBrandLegibleGreen,
-    onSecondary = ZedOnPrimaryDark,
-    secondaryContainer = ZedBrandKellyGreen,
-    onSecondaryContainer = ZedTextPrimary,
+    secondary = ZedDarkPalette.accentSecondary,
+    onSecondary = ZedDarkPalette.onAccentSecondary,
+    secondaryContainer = Color(0xFF0F2A17),
+    onSecondaryContainer = ZedDarkPalette.textPrimary,
     tertiary = ZedBrandMidGradient,
     onTertiary = ZedOnPrimaryDark,
-    background = ZedBgPrimary,
-    onBackground = ZedTextPrimary,
-    surface = ZedBgSecondary,
-    onSurface = ZedTextPrimary,
-    surfaceVariant = ZedSurfaceCard,
-    onSurfaceVariant = ZedTextSecondary,
-    outline = ZedGlassBorder,
-    error = ZedError,
+    background = ZedDarkPalette.bg,
+    onBackground = ZedDarkPalette.textPrimary,
+    surface = ZedDarkPalette.surface,
+    onSurface = ZedDarkPalette.textPrimary,
+    surfaceVariant = ZedDarkPalette.card,
+    onSurfaceVariant = ZedDarkPalette.textSecondary,
+    surfaceContainer = ZedDarkPalette.card,
+    surfaceContainerHigh = ZedDarkPalette.elevated,
+    surfaceContainerHighest = ZedDarkPalette.elevated,
+    surfaceContainerLow = ZedDarkPalette.surface,
+    outline = ZedDarkPalette.borderStrong,
+    outlineVariant = ZedDarkPalette.border,
+    error = ZedDarkPalette.error,
     onError = Color.White
 )
 
 private val ZedLightColorScheme = lightColorScheme(
-    primary = ZedLightPrimary,
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFD9F5DB),
+    primary = ZedLightPalette.accent,
+    onPrimary = ZedLightPalette.onAccent,
+    primaryContainer = Color(0xFFDDF5DE),
     onPrimaryContainer = Color(0xFF004D04),
-    secondary = ZedLightSecondary,
+    secondary = ZedLightPalette.accentSecondary,
     onSecondary = Color.White,
     secondaryContainer = Color(0xFFECFCCB),
     onSecondaryContainer = Color(0xFF285400),
     tertiary = ZedBrandKellyGreen,
     onTertiary = Color.White,
-    background = ZedLightBg,
-    onBackground = ZedLightTextPrimary,
-    surface = ZedLightSurface,
-    onSurface = ZedLightTextPrimary,
-    surfaceVariant = ZedLightCard,
-    onSurfaceVariant = ZedLightTextSecondary,
-    outline = ZedLightBorder,
-    error = Color(0xFFDC2626),
+    background = ZedLightPalette.bg,
+    onBackground = ZedLightPalette.textPrimary,
+    surface = ZedLightPalette.surface,
+    onSurface = ZedLightPalette.textPrimary,
+    surfaceVariant = ZedLightPalette.elevated,
+    onSurfaceVariant = ZedLightPalette.textSecondary,
+    surfaceContainer = ZedLightPalette.card,
+    surfaceContainerHigh = ZedLightPalette.elevated,
+    surfaceContainerHighest = ZedLightPalette.elevated,
+    surfaceContainerLow = ZedLightPalette.surface,
+    outline = ZedLightPalette.borderStrong,
+    outlineVariant = ZedLightPalette.border,
+    error = ZedLightPalette.error,
     onError = Color.White
 )
 
+/** 4-step radius scale: chips 10 / inputs 14 / cards 20 / sheets 28. */
 val ZedShapes = Shapes(
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(16.dp),
-    large = RoundedCornerShape(22.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
@@ -136,6 +165,10 @@ fun ZEDCraftTheme(
     darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
+    // Flip the global snapshot palette so every legacy Zed* token resolves for this theme.
+    if (ZedPaletteState.isDark != darkTheme) {
+        ZedPaletteState.isDark = darkTheme
+    }
     val colorScheme = if (darkTheme) ZedDarkColorScheme else ZedLightColorScheme
     val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
     val view = LocalView.current
@@ -146,7 +179,7 @@ fun ZEDCraftTheme(
             @Suppress("DEPRECATION")
             window.statusBarColor = colorScheme.surface.toArgb()
             @Suppress("DEPRECATION")
-            window.navigationBarColor = colorScheme.surface.toArgb()
+            window.navigationBarColor = colorScheme.background.toArgb()
             val insetsController = WindowCompat.getInsetsController(window, view)
             insetsController.isAppearanceLightStatusBars = !darkTheme
             insetsController.isAppearanceLightNavigationBars = !darkTheme

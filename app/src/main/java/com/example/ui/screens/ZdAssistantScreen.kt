@@ -3,7 +3,7 @@ package com.example.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.widget.Toast
+import com.example.ui.components.ZedToast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -51,14 +51,14 @@ import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.filled.WifiOff
-import androidx.compose.material3.Button
+import com.example.ui.components.ZedButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.example.ui.components.ZedCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.example.ui.components.ZedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -87,6 +87,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.local.ZdChatMessageEntity
 import com.example.ui.components.ZdMarkdownMessage
 import com.example.ui.components.stripMarkdownToCleanText
+import com.example.ui.theme.*
 import com.example.ui.theme.ZedAmberWarning
 import com.example.ui.theme.ZedBrandKellyGreen
 import com.example.ui.theme.ZedCardBorder
@@ -348,7 +349,7 @@ fun ZdAssistantContent(
                             ?.take(60)
                             ?: "ZD Strategy Note"
                         onSaveToVault(cleanTitle, cleanBody)
-                        Toast.makeText(context, "Saved to Vault", Toast.LENGTH_SHORT).show()
+                        ZedToast.makeText(context, "Saved to Vault", ZedToast.LENGTH_SHORT).show()
                     }
                 )
             }
@@ -868,5 +869,5 @@ private fun ZdStreamingChatBubble(
 private fun copyMessageToClipboard(context: Context, text: String) {
     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     cb?.setPrimaryClip(ClipData.newPlainText("ZD Response", text))
-    Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT).show()
+    ZedToast.makeText(context, "Copied to clipboard", ZedToast.LENGTH_SHORT).show()
 }
