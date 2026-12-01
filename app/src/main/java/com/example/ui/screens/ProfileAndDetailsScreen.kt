@@ -43,11 +43,13 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.VerifiedUser
+import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material.icons.filled.Warning
 import com.example.ui.components.ZedButton as Button
 import androidx.compose.material3.ButtonDefaults
@@ -104,6 +106,8 @@ import com.example.ui.components.ZedCleanCard
 import com.example.ui.components.ZedDonutChart
 import com.example.ui.components.ZedDonutSegment
 import com.example.ui.components.ZedEyebrow
+import com.example.ui.components.ZedGlass
+import com.example.ui.components.ZedGlassIconBadge
 import com.example.ui.components.ZedGroupedListCard
 import com.example.ui.components.ZedGroupedListRow
 import com.example.ui.components.ZedLayout
@@ -115,6 +119,7 @@ import com.example.ui.components.ZedSegmentedMeter
 import com.example.ui.components.ZedSparklineChart
 import com.example.ui.components.ZdMarkdownMessage
 import com.example.ui.components.zedBorderBeam
+import com.example.ui.components.zedGlassSurface
 import com.example.ui.components.zedSpotlight
 import com.example.ui.theme.*
 import com.example.ui.viewmodel.DetailDestination
@@ -154,21 +159,33 @@ fun ProfileScreen(
         ),
         verticalArrangement = Arrangement.spacedBy(ZedLayout.SectionGap)
     ) {
-        // 1. Minimal Channel Identity Card (1 primary CTA + quiet secondary text action)
+        // 1. Polished Frosted Glass Channel Identity Card
         item {
             ZedCleanCard {
                 val ch = uiState.activeChannel
                 if (ch != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        AsyncImage(
-                            model = ch.thumbnailUrl,
-                            contentDescription = ch.title,
-                            contentScale = ContentScale.Crop,
+                        Box(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(CircleShape)
-                                .background(colors.elevated)
-                        )
+                                .border(
+                                    width = 1.2.dp,
+                                    brush = ZedGlass.rimBrush(colors.isDark, strength = 1.3f),
+                                    shape = CircleShape
+                                )
+                                .padding(2.dp)
+                        ) {
+                            AsyncImage(
+                                model = ch.thumbnailUrl,
+                                contentDescription = ch.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(CircleShape)
+                                    .background(colors.elevated)
+                            )
+                        }
                         Spacer(modifier = Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -214,12 +231,12 @@ fun ProfileScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.textMuted,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(10.dp))
                                     .clickable {
                                         viewModel.disconnectChannel()
                                         ZedToast.makeText(context, "YouTube channel disconnected", ZedToast.LENGTH_SHORT).show()
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
                                     .testTag("profile_disconnect_channel_button")
                             )
                         }
@@ -241,9 +258,9 @@ fun ProfileScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.textSecondary,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(10.dp))
                                     .clickable { viewModel.refreshActiveChannel() }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
                                     .testTag("profile_sync_channel_button")
                             )
                             Text(
@@ -251,12 +268,12 @@ fun ProfileScreen(
                                 style = MaterialTheme.typography.labelMedium,
                                 color = colors.textMuted,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(RoundedCornerShape(10.dp))
                                     .clickable {
                                         viewModel.disconnectChannel()
                                         ZedToast.makeText(context, "YouTube channel disconnected", ZedToast.LENGTH_SHORT).show()
                                     }
-                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
                                     .testTag("profile_disconnect_channel_button")
                             )
                         }
@@ -290,16 +307,27 @@ fun ProfileScreen(
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textSecondary,
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(10.dp))
                                 .clickable { viewModel.setShowOnboardingSheet(true) }
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
                         )
                     }
+                }
+
+                // Polished glass channel/auth error callout (if any)
+                if (!uiState.channelError.isNullOrBlank()) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    SettingsGlassCallout(
+                        message = uiState.channelError,
+                        accent = colors.error,
+                        actionLabel = "Retry",
+                        onAction = launchOAuth
+                    )
                 }
             }
         }
 
-        // 2. Studio Tools (single grouped list card)
+        // 2. Studio Tools (single frosted glass grouped list card)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ZedMinimalSectionTitle(title = "Studio Tools")
@@ -358,18 +386,28 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "500-View Milestone Alerts",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textPrimary
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            ZedGlassIconBadge(
+                                icon = Icons.Default.Notifications,
+                                tint = colors.textSecondary
                             )
-                            Text(
-                                text = "Notify every 500 views (500, 1K, 1.5K…) · Tap to test",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textMuted
-                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "500-View Milestone Alerts",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = "Notify every 500 views · Tap to test",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textMuted
+                                )
+                            }
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         Switch(
@@ -377,15 +415,16 @@ fun ProfileScreen(
                             onCheckedChange = { viewModel.toggleMilestoneNotifications(it) },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = colors.onAccentPrimary,
-                                checkedTrackColor = colors.accentPrimary
+                                checkedTrackColor = colors.accentPrimary,
+                                uncheckedBorderColor = colors.border
                             )
                         )
                     }
 
                     HorizontalDivider(
-                        color = colors.border.copy(alpha = 0.6f),
-                        thickness = 0.8.dp,
-                        modifier = Modifier.padding(start = 16.dp)
+                        color = colors.border.copy(alpha = 0.45f),
+                        thickness = 0.75.dp,
+                        modifier = Modifier.padding(start = 62.dp)
                     )
 
                     val rel = uiState.githubReleaseInfo
@@ -463,10 +502,15 @@ fun ProfileScreen(
                                 }
                             }
                             if (!uiState.updateCheckError.isNullOrBlank()) {
-                                Text(
-                                    text = uiState.updateCheckError,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.warning
+                                SettingsGlassCallout(
+                                    message = uiState.updateCheckError,
+                                    accent = colors.warning,
+                                    actionLabel = "Retry",
+                                    onAction = {
+                                        if (!uiState.isCheckingUpdate) {
+                                            viewModel.checkForGitHubUpdates(isSilent = false)
+                                        }
+                                    }
                                 )
                             }
                         }
@@ -475,13 +519,14 @@ fun ProfileScreen(
             }
         }
 
-        // 4. Preferences & About (single grouped list card)
+        // 4. Preferences & About (single frosted glass grouped list card)
         item {
             val intensityLabel = when (uiState.backdropIntensity) {
                 0 -> "Subtle"
                 2 -> "Vivid"
                 else -> "Balanced"
             }
+            val nestedGlassFill = if (colors.isDark) Color.White.copy(alpha = 0.045f) else Color.Black.copy(alpha = 0.035f)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 ZedMinimalSectionTitle(title = "Preferences")
                 ZedGroupedListCard {
@@ -497,13 +542,11 @@ fun ProfileScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.DarkMode,
-                                contentDescription = "Dark Mode",
-                                tint = colors.textSecondary,
-                                modifier = Modifier.size(20.dp)
+                            ZedGlassIconBadge(
+                                icon = Icons.Default.DarkMode,
+                                tint = colors.textSecondary
                             )
-                            Spacer(modifier = Modifier.width(14.dp))
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
                                     text = "Dark Mode",
@@ -523,15 +566,16 @@ fun ProfileScreen(
                             onCheckedChange = { viewModel.toggleTheme(it) },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = colors.onAccentPrimary,
-                                checkedTrackColor = colors.accentPrimary
+                                checkedTrackColor = colors.accentPrimary,
+                                uncheckedBorderColor = colors.border
                             )
                         )
                     }
 
                     HorizontalDivider(
-                        color = colors.border.copy(alpha = 0.6f),
-                        thickness = 0.8.dp,
-                        modifier = Modifier.padding(start = 50.dp)
+                        color = colors.border.copy(alpha = 0.45f),
+                        thickness = 0.75.dp,
+                        modifier = Modifier.padding(start = 62.dp)
                     )
 
                     // Theme backdrop toggle + tap to adjust intensity
@@ -545,22 +589,28 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 34.dp)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Text(
-                                text = "Theme Backdrop",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.Medium,
-                                color = colors.textPrimary
+                            ZedGlassIconBadge(
+                                icon = Icons.Default.Wallpaper,
+                                tint = colors.textSecondary
                             )
-                            Text(
-                                text = if (uiState.isBackdropEnabled) "$intensityLabel · Tap to adjust" else "Off",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.textMuted
-                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Theme Backdrop",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colors.textPrimary
+                                )
+                                Text(
+                                    text = if (uiState.isBackdropEnabled) "$intensityLabel · Tap to adjust" else "Off",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.textMuted
+                                )
+                            }
                         }
                         Switch(
                             checked = uiState.isBackdropEnabled,
@@ -570,7 +620,8 @@ fun ProfileScreen(
                             },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = colors.onAccentPrimary,
-                                checkedTrackColor = colors.accentPrimary
+                                checkedTrackColor = colors.accentPrimary,
+                                uncheckedBorderColor = colors.border
                             )
                         )
                     }
@@ -579,30 +630,46 @@ fun ProfileScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = 50.dp, end = 16.dp, bottom = 12.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                .padding(start = 62.dp, end = 16.dp, bottom = 14.dp)
+                                .zedGlassSurface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    fill = nestedGlassFill,
+                                    isDark = colors.isDark,
+                                    sheenStrength = 0.6f
+                                )
+                                .clip(RoundedCornerShape(14.dp))
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             listOf(0 to "Subtle", 1 to "Balanced", 2 to "Vivid").forEach { (level, label) ->
                                 val selected = uiState.backdropIntensity == level
-                                Surface(
+                                Box(
                                     modifier = Modifier
                                         .weight(1f)
+                                        .then(
+                                            if (selected) {
+                                                Modifier.zedGlassSurface(
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    fill = colors.accentPrimary.copy(alpha = 0.20f),
+                                                    isDark = colors.isDark,
+                                                    rimTint = colors.accentPrimary,
+                                                    sheenStrength = 0.8f
+                                                )
+                                            } else {
+                                                Modifier
+                                            }
+                                        )
                                         .clip(RoundedCornerShape(10.dp))
-                                        .clickable { viewModel.setBackdropIntensity(level) },
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (selected) colors.accentPrimary.copy(alpha = 0.16f) else colors.elevated,
-                                    border = BorderStroke(
-                                        1.dp,
-                                        if (selected) colors.accentPrimary else colors.border
-                                    )
+                                        .clickable { viewModel.setBackdropIntensity(level) }
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         color = if (selected) colors.accentPrimary else colors.textSecondary,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.padding(vertical = 8.dp)
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -610,9 +677,9 @@ fun ProfileScreen(
                     }
 
                     HorizontalDivider(
-                        color = colors.border.copy(alpha = 0.6f),
-                        thickness = 0.8.dp,
-                        modifier = Modifier.padding(start = 50.dp)
+                        color = colors.border.copy(alpha = 0.45f),
+                        thickness = 0.75.dp,
+                        modifier = Modifier.padding(start = 62.dp)
                     )
 
                     ZedGroupedListRow(
@@ -639,6 +706,67 @@ fun ProfileScreen(
                         onClick = { viewModel.openDetailScreen(DetailDestination.PrivacyAndTerms) }
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsGlassCallout(
+    message: String,
+    accent: Color,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    val colors = ZedTheme.colors
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .zedGlassSurface(
+                shape = shape,
+                fill = accent.copy(alpha = if (colors.isDark) 0.12f else 0.08f),
+                isDark = colors.isDark,
+                rimTint = accent,
+                sheenStrength = 0.6f
+            )
+            .clip(shape)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Warning,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.textPrimary,
+            modifier = Modifier.weight(1f)
+        )
+        if (actionLabel != null && onAction != null) {
+            Box(
+                modifier = Modifier
+                    .zedGlassSurface(
+                        shape = RoundedCornerShape(50),
+                        fill = accent.copy(alpha = 0.18f),
+                        isDark = colors.isDark,
+                        rimTint = accent,
+                        sheenStrength = 0.7f
+                    )
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onAction)
+                    .padding(horizontal = 11.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = accent
+                )
             }
         }
     }

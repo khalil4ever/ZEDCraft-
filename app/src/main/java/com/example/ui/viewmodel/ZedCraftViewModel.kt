@@ -93,7 +93,7 @@ enum class DetailDestination(val title: String) {
 
 data class ZedCraftUiState(
     val isAppReadyForContent: Boolean = false,
-    val splashStage: Int = 1,
+    val splashStage: Int = 0,
     val showWhatsAppCommunityPrompt: Boolean = false,
     val showAiTutorialPopup: Boolean = false,
     val selectedTab: PrimaryTab = PrimaryTab.Home,
@@ -317,8 +317,17 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
             // Trigger silent auto-update check on launch in background without blocking startup
             onAppForegrounded(isInitialOpen = true)
 
+            // Stage 0 (5.0s): Sound-synced cute AI mascot motion-graphics intro
+            val elapsedIntroMs = System.currentTimeMillis() - startTimeMs
+            val introRemainingMs = (5000L - elapsedIntroMs).coerceAtLeast(0L)
+            if (introRemainingMs > 0L) {
+                delay(introRemainingMs)
+            }
+            _uiState.update { it.copy(splashStage = 1) }
+            val stage1StartMs = System.currentTimeMillis()
+
             // Stage 1 (5.5s): Floating Abdi Osman & Khalil Creative glass spheres + glowing YouTube icon
-            val elapsedMs = System.currentTimeMillis() - startTimeMs
+            val elapsedMs = System.currentTimeMillis() - stage1StartMs
             val stage1RemainingMs = (5500L - elapsedMs).coerceAtLeast(0L)
             if (stage1RemainingMs > 0L) {
                 delay(stage1RemainingMs)

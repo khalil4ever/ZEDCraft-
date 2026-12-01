@@ -2,6 +2,7 @@ package com.example.ui.components
 
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,7 +57,11 @@ private fun pressScale(interactionSource: MutableInteractionSource, pressedScale
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) pressedScale else 1f,
-        animationSpec = tween(durationMillis = if (pressed) 120 else 220, easing = ZedEaseOut),
+        animationSpec = if (pressed) {
+            tween(durationMillis = 110, easing = ZedEaseOut)
+        } else {
+            spring(dampingRatio = 0.52f, stiffness = 520f)
+        },
         label = "zed_press_scale"
     )
     return scale
@@ -81,6 +86,13 @@ fun Modifier.zedSpecularEdge(color: Color, inset: Float = 0.12f): Modifier = dra
     }
 }
 
+private fun CardColors.asGlassContainer(): CardColors = CardColors(
+    containerColor = Color.Transparent,
+    contentColor = contentColor,
+    disabledContainerColor = Color.Transparent,
+    disabledContentColor = disabledContentColor
+)
+
 @Composable
 fun ZedCard(
     modifier: Modifier = Modifier,
@@ -90,13 +102,19 @@ fun ZedCard(
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val sheen = ZedTheme.colors.sheen
+    val isDark = ZedTheme.colors.isDark
+    val upgradeRim = border.isNeutralThemeBorder()
     M3Card(
-        modifier = modifier.zedSpecularEdge(if (ZedTheme.colors.isDark) sheen else Color.Transparent),
+        modifier = modifier.zedGlassSurface(
+            shape = shape,
+            fill = colors.containerColor,
+            isDark = isDark,
+            drawRim = upgradeRim
+        ),
         shape = shape,
-        colors = colors,
+        colors = colors.asGlassContainer(),
         elevation = elevation,
-        border = border,
+        border = if (upgradeRim) null else border,
         content = content
     )
 }
@@ -114,35 +132,64 @@ fun ZedCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val scale = pressScale(source, 0.985f)
-    val sheen = ZedTheme.colors.sheen
+    val scale = pressScale(source, 0.975f)
+    val pressed by source.collectIsPressedAsState()
+    val theme = ZedTheme.colors
+    val upgradeRim = border.isNeutralThemeBorder()
     M3Card(
         onClick = onClick,
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .zedSpecularEdge(if (ZedTheme.colors.isDark) sheen else Color.Transparent),
+            .zedGlassSurface(
+                shape = shape,
+                fill = colors.containerColor,
+                isDark = theme.isDark,
+                drawRim = upgradeRim,
+                rimTint = if (pressed) theme.accentPrimary else null
+            ),
         enabled = enabled,
         shape = shape,
-        colors = colors,
+        colors = colors.asGlassContainer(),
         elevation = elevation,
-        border = border,
+        border = if (upgradeRim) null else border,
         interactionSource = source,
         content = content
     )
 }
 
-/** Image-2-inspired soft bottom-center internal light bloom for tactile glass buttons. */
-private fun Modifier.zedBottomLuminescence(alpha: Float = 0.24f): Modifier = drawWithContent {
+/** Soft top specular glass sheen + subtle bottom internal glow for polished glass motion buttons. */
+private fun Modifier.zedGlassButtonSheen(
+    topAlpha: Float = 0.22f,
+    bottomAlpha: Float = 0.20f,
+    pressedBoost: Float = 0f
+): Modifier = drawWithContent {
     drawContent()
-    if (size.width > 0f && size.height > 0f && alpha > 0f) {
+    if (size.width <= 0f || size.height <= 0f) return@drawWithContent
+    val boost = 1f + pressedBoost * 0.45f
+    if (topAlpha > 0f) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = (topAlpha * boost).coerceAtMost(0.45f)),
+                    Color.Transparent
+                ),
+                startY = 0f,
+                endY = size.height * 0.55f
+            )
+        )
+    }
+    if (bottomAlpha > 0f) {
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(Color.White.copy(alpha = alpha), Color.Transparent),
-                center = Offset(size.width * 0.5f, size.height * 1.15f),
-                radius = size.width * 0.42f
+                colors = listOf(
+                    Color.White.copy(alpha = (bottomAlpha * boost).coerceAtMost(0.40f)),
+                    Color.Transparent
+                ),
+                center = Offset(size.width * 0.5f, size.height * 1.12f),
+                radius = size.width * 0.46f
             ),
-            radius = size.width * 0.42f,
-            center = Offset(size.width * 0.5f, size.height * 1.15f)
+            radius = size.width * 0.46f,
+            center = Offset(size.width * 0.5f, size.height * 1.12f)
         )
     }
 }
@@ -167,18 +214,41 @@ fun ZedButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val scale = pressScale(source, 0.97f)
+    val pressed by source.collectIsPressedAsState()
+    val scale = pressScale(source, 0.965f)
+    val pressGlow by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = tween(durationMillis = if (pressed) 90 else 220, easing = ZedEaseOut),
+        label = "zed_btn_glow"
+    )
     val isDark = ZedTheme.colors.isDark
+    val glassRim = border ?: if (enabled) {
+        BorderStroke(
+            width = 1.dp,
+            brush = Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = if (isDark) 0.34f else 0.50f),
+                    Color.White.copy(alpha = 0.06f)
+                )
+            )
+        )
+    } else {
+        null
+    }
     M3Button(
         onClick = onClick,
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .zedBottomLuminescence(if (enabled && isDark) 0.22f else 0f),
+            .zedGlassButtonSheen(
+                topAlpha = if (enabled) (if (isDark) 0.18f else 0.24f) else 0f,
+                bottomAlpha = if (enabled) (if (isDark) 0.20f else 0.14f) else 0f,
+                pressedBoost = pressGlow
+            ),
         enabled = enabled,
         shape = shape,
         colors = colors,
         elevation = elevation,
-        border = border,
+        border = glassRim,
         contentPadding = contentPadding,
         interactionSource = source,
         content = content
@@ -199,18 +269,32 @@ fun ZedOutlinedButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val scale = pressScale(source, 0.97f)
-    val isDark = ZedTheme.colors.isDark
+    val pressed by source.collectIsPressedAsState()
+    val scale = pressScale(source, 0.965f)
+    val pressGlow by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = tween(durationMillis = if (pressed) 90 else 220, easing = ZedEaseOut),
+        label = "zed_outlined_btn_glow"
+    )
+    val theme = ZedTheme.colors
+    val upgradeRim = border.isNeutralThemeBorder()
     M3OutlinedButton(
         onClick = onClick,
         modifier = modifier
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .zedBottomLuminescence(if (enabled && isDark) 0.10f else 0f),
+            .zedGlassSurface(
+                shape = shape,
+                fill = if (theme.isDark) Color.White.copy(alpha = 0.05f + 0.04f * pressGlow) else Color.White.copy(alpha = 0.65f),
+                isDark = theme.isDark,
+                drawRim = upgradeRim,
+                rimTint = if (pressed) theme.accentPrimary else null,
+                sheenStrength = 0.85f
+            ),
         enabled = enabled,
         shape = shape,
         colors = colors,
         elevation = elevation,
-        border = border,
+        border = if (upgradeRim) null else border,
         contentPadding = contentPadding,
         interactionSource = source,
         content = content
@@ -231,7 +315,7 @@ fun ZedTextButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val scale = pressScale(source, 0.97f)
+    val scale = pressScale(source, 0.96f)
     M3TextButton(
         onClick = onClick,
         modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },
@@ -256,7 +340,7 @@ fun ZedIconButton(
     content: @Composable () -> Unit
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val scale = pressScale(source, 0.92f)
+    val scale = pressScale(source, 0.90f)
     M3IconButton(
         onClick = onClick,
         modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },

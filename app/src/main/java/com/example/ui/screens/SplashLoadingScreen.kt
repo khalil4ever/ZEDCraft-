@@ -116,10 +116,10 @@ fun ZedCraftSplashLoadingScreen(
             .background(SplashDarkBackground)
             .testTag("zedcraft_splash_loading_screen")
     ) { stage ->
-        if (stage == 1) {
-            SplashStageOneCreatorsAndYouTube()
-        } else {
-            SplashStageTwoClqxBrandReveal()
+        when (stage) {
+            0 -> MascotSoundIntroScreen()
+            1 -> SplashStageOneCreatorsAndYouTube()
+            else -> SplashStageTwoClqxBrandReveal()
         }
     }
 }

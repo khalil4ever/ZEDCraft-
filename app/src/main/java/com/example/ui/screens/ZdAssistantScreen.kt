@@ -75,8 +75,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.example.ui.components.zedGlassSurface
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -234,30 +236,48 @@ fun ZdAssistantContent(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = if (showPromptsDrawer) "Hide Ideas" else "Prompts",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colors.textSecondary,
+                val pillFill = if (colors.isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.045f)
+                Box(
                     modifier = Modifier
+                        .zedGlassSurface(
+                            shape = RoundedCornerShape(50),
+                            fill = if (showPromptsDrawer) colors.accentPrimary.copy(alpha = 0.16f) else pillFill,
+                            isDark = colors.isDark,
+                            rimTint = if (showPromptsDrawer) colors.accentPrimary else null,
+                            sheenStrength = 0.7f
+                        )
                         .clip(RoundedCornerShape(50))
                         .clickable { showPromptsDrawer = !showPromptsDrawer }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
-                )
+                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = if (showPromptsDrawer) "Hide Ideas" else "Prompts",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (showPromptsDrawer) colors.accentPrimary else colors.textPrimary
+                    )
+                }
 
                 IconButton(
                     onClick = onClearChat,
                     modifier = Modifier
                         .size(34.dp)
+                        .zedGlassSurface(
+                            shape = CircleShape,
+                            fill = pillFill,
+                            isDark = colors.isDark,
+                            sheenStrength = 0.7f
+                        )
+                        .clip(CircleShape)
                         .testTag("zd_clear_chat_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.DeleteSweep,
                         contentDescription = "Reset Conversation",
-                        tint = colors.textMuted,
-                        modifier = Modifier.size(18.dp)
+                        tint = colors.textSecondary,
+                        modifier = Modifier.size(17.dp)
                     )
                 }
             }
@@ -368,28 +388,49 @@ fun ZdAssistantContent(
             }
         }
 
-        // Floating Minimal Capsule Composer Bar
-        Row(
+        // Floating Frosted Glass Composer Capsule
+        val composerShape = RoundedCornerShape(28.dp)
+        val hasInput = inputPrompt.isNotBlank()
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = ZedLayout.ScreenHorizontal, vertical = 10.dp),
-            verticalAlignment = Alignment.Bottom
+                .padding(horizontal = ZedLayout.ScreenHorizontal, vertical = 10.dp)
+                .shadow(
+                    elevation = if (colors.isDark) 18.dp else 8.dp,
+                    shape = composerShape,
+                    ambientColor = Color.Black.copy(alpha = 0.35f),
+                    spotColor = Color.Black.copy(alpha = 0.38f)
+                )
+                .zedGlassSurface(
+                    shape = composerShape,
+                    fill = colors.card,
+                    isDark = colors.isDark,
+                    rimTint = if (hasInput) colors.accentPrimary else null,
+                    sheenStrength = 1.1f
+                )
+                .clip(composerShape)
         ) {
-            OutlinedTextField(
-                value = inputPrompt,
-                onValueChange = { inputPrompt = it },
-                placeholder = {
-                    Text(
-                        text = if (uiState.isZdThinking) {
-                            "ZD is responding..."
-                        } else {
-                            "Ask ZD anything about YouTube..."
-                        },
-                        color = colors.textMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                OutlinedTextField(
+                    value = inputPrompt,
+                    onValueChange = { inputPrompt = it },
+                    placeholder = {
+                        Text(
+                            text = if (uiState.isZdThinking) {
+                                "ZD is responding…"
+                            } else {
+                                "Ask ZD anything about YouTube…"
+                            },
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
                     maxLines = 4,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
@@ -401,18 +442,18 @@ fun ZdAssistantContent(
                     modifier = Modifier
                         .weight(1f)
                         .testTag("zd_prompt_input"),
-                    shape = RoundedCornerShape(22.dp),
+                    shape = RoundedCornerShape(24.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = colors.textPrimary,
                         unfocusedTextColor = colors.textPrimary,
                         cursorColor = colors.accentPrimary,
-                        focusedBorderColor = colors.accentPrimary,
-                        unfocusedBorderColor = colors.border,
-                        focusedContainerColor = colors.elevated,
-                        unfocusedContainerColor = colors.elevated
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent
                     )
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(4.dp))
 
                 AnimatedContent(
                     targetState = uiState.isZdThinking,
@@ -420,23 +461,29 @@ fun ZdAssistantContent(
                         (fadeIn(tween(180)) + scaleIn(initialScale = 0.86f, animationSpec = tween(180))) togetherWith
                             (fadeOut(tween(140)) + scaleOut(targetScale = 0.86f, animationSpec = tween(140)))
                     },
-                    label = "zd_composer_action_button"
+                    label = "zd_composer_action_button",
+                    modifier = Modifier.padding(bottom = 3.dp)
                 ) { isThinking ->
                     if (isThinking) {
                         IconButton(
                             onClick = onStopGeneration,
                             modifier = Modifier
-                                .size(50.dp)
+                                .size(44.dp)
+                                .zedGlassSurface(
+                                    shape = CircleShape,
+                                    fill = colors.error.copy(alpha = 0.18f),
+                                    isDark = colors.isDark,
+                                    rimTint = colors.error,
+                                    sheenStrength = 0.8f
+                                )
                                 .clip(CircleShape)
-                                .background(colors.error.copy(alpha = 0.16f))
-                                .border(1.5.dp, colors.error, CircleShape)
                                 .testTag("zd_stop_button")
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Stop,
                                 contentDescription = "Stop Generation",
                                 tint = colors.error,
-                                modifier = Modifier.size(22.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     } else {
@@ -445,23 +492,36 @@ fun ZdAssistantContent(
                             onClick = { submitCurrentPrompt() },
                             enabled = canSend,
                             modifier = Modifier
-                                .size(50.dp)
-                                .clip(CircleShape)
-                                .background(if (canSend) colors.accentPrimary else colors.elevated)
-                                .border(
-                                    width = 1.dp,
-                                    color = if (canSend) colors.accentPrimary else colors.border,
-                                    shape = CircleShape
+                                .size(44.dp)
+                                .shadow(
+                                    elevation = if (canSend) 8.dp else 0.dp,
+                                    shape = CircleShape,
+                                    ambientColor = colors.accentPrimary.copy(alpha = 0.35f),
+                                    spotColor = colors.accentPrimary.copy(alpha = 0.45f)
                                 )
+                                .zedGlassSurface(
+                                    shape = CircleShape,
+                                    fill = if (canSend) {
+                                        colors.accentPrimary
+                                    } else if (colors.isDark) {
+                                        Color.White.copy(alpha = 0.06f)
+                                    } else {
+                                        Color.Black.copy(alpha = 0.05f)
+                                    },
+                                    isDark = colors.isDark,
+                                    sheenStrength = if (canSend) 1.4f else 0.6f
+                                )
+                                .clip(CircleShape)
                                 .testTag("zd_send_button")
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.Send,
                                 contentDescription = "Send to ZD",
                                 tint = if (canSend) colors.onAccentPrimary else colors.textMuted,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
+                    }
                 }
             }
         }
@@ -504,9 +564,9 @@ private fun ZdThinkingIndicatorCard() {
         modifier = Modifier
             .fillMaxWidth(0.88f)
             .testTag("zd_thinking_indicator"),
-        shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 4.dp, bottomEnd = 18.dp),
+        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomStart = 6.dp, bottomEnd = 22.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.4f))
+        border = BorderStroke(1.dp, colors.border)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
@@ -519,7 +579,7 @@ private fun ZdThinkingIndicatorCard() {
                 listOf(dot1, dot2, dot3).forEach { alphaVal ->
                     Box(
                         modifier = Modifier
-                            .size(8.dp)
+                            .size(7.dp)
                             .alpha(alphaVal)
                             .clip(CircleShape)
                             .background(colors.accentPrimary)
@@ -528,7 +588,7 @@ private fun ZdThinkingIndicatorCard() {
             }
             Spacer(modifier = Modifier.width(12.dp))
             Text(
-                text = "ZD is analyzing your channel & crafting strategy...",
+                text = "ZD is analyzing your channel & crafting strategy…",
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Medium,
                 color = colors.textSecondary
@@ -553,11 +613,11 @@ private fun ZdErrorActionCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("zd_friendly_error_card"),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.6f))
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.38f))
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -570,8 +630,14 @@ private fun ZdErrorActionCard(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
-                            .background(accent.copy(alpha = 0.16f)),
+                            .zedGlassSurface(
+                                shape = CircleShape,
+                                fill = accent.copy(alpha = 0.14f),
+                                isDark = colors.isDark,
+                                rimTint = accent,
+                                sheenStrength = 0.6f
+                            )
+                            .clip(CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -581,18 +647,18 @@ private fun ZdErrorActionCard(
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(10.dp))
+                    Spacer(modifier = Modifier.width(12.dp))
                     Text(
                         text = errorMessage,
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Medium,
                         color = colors.textPrimary
                     )
                 }
                 IconButton(
                     onClick = onDismiss,
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(34.dp)
                         .testTag("zd_dismiss_error_button")
                 ) {
                     Icon(
@@ -603,7 +669,7 @@ private fun ZdErrorActionCard(
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.End
@@ -612,17 +678,17 @@ private fun ZdErrorActionCard(
                     onClick = onRetry,
                     enabled = !isThinking,
                     modifier = Modifier.testTag("zd_retry_button"),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accentPrimary,
                         contentColor = colors.onAccentPrimary
                     ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Retry",
-                        modifier = Modifier.size(16.dp)
+                        modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -644,6 +710,13 @@ private fun ZdChatBubble(
 ) {
     val colors = ZedTheme.colors
     val isUser = message.role == "user"
+    val userFill = if (colors.isDark) {
+        colors.accentPrimary.copy(alpha = 0.16f)
+    } else {
+        colors.accentPrimary.copy(alpha = 0.10f)
+    }
+    val miniPillFill = if (colors.isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.045f)
+
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = if (isUser) Alignment.End else Alignment.Start
@@ -651,20 +724,21 @@ private fun ZdChatBubble(
         Card(
             modifier = Modifier.fillMaxWidth(if (isUser) 0.84f else 0.96f),
             shape = RoundedCornerShape(
-                topStart = 18.dp,
-                topEnd = 18.dp,
-                bottomStart = if (isUser) 18.dp else 4.dp,
-                bottomEnd = if (isUser) 4.dp else 18.dp
+                topStart = 22.dp,
+                topEnd = 22.dp,
+                bottomStart = if (isUser) 22.dp else 6.dp,
+                bottomEnd = if (isUser) 6.dp else 22.dp
             ),
             colors = CardDefaults.cardColors(
-                containerColor = if (isUser) colors.elevated else colors.card
+                containerColor = if (isUser) userFill else colors.card
             ),
-            border = BorderStroke(
-                1.dp,
-                if (isUser) colors.accentPrimary.copy(alpha = 0.45f) else colors.border
-            )
+            border = if (isUser) {
+                BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.34f))
+            } else {
+                BorderStroke(1.dp, colors.border)
+            }
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(modifier = Modifier.padding(15.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -683,32 +757,35 @@ private fun ZdChatBubble(
                             )
                         }
                         Text(
-                            text = if (isUser) "You" else "ZD • Growth Coach",
+                            text = if (isUser) "You" else "ZD · Growth Coach",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isUser) colors.accentSecondary else colors.accentPrimary
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isUser) colors.textSecondary else colors.accentPrimary
                         )
                     }
                     if (!isUser) {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Surface(
+                            Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .zedGlassSurface(
+                                        shape = RoundedCornerShape(50),
+                                        fill = miniPillFill,
+                                        isDark = colors.isDark,
+                                        sheenStrength = 0.6f
+                                    )
+                                    .clip(RoundedCornerShape(50))
                                     .clickable(onClick = onCopy)
-                                    .testTag("zd_copy_message_button"),
-                                color = colors.elevated,
-                                border = BorderStroke(1.dp, colors.border),
-                                shape = RoundedCornerShape(8.dp)
+                                    .testTag("zd_copy_message_button")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.ContentCopy,
                                         contentDescription = "Copy Response",
                                         tint = colors.textSecondary,
-                                        modifier = Modifier.size(13.dp)
+                                        modifier = Modifier.size(12.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
@@ -718,29 +795,34 @@ private fun ZdChatBubble(
                                     )
                                 }
                             }
-                            Surface(
+                            Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .zedGlassSurface(
+                                        shape = RoundedCornerShape(50),
+                                        fill = colors.accentPrimary.copy(alpha = 0.12f),
+                                        isDark = colors.isDark,
+                                        rimTint = colors.accentPrimary,
+                                        sheenStrength = 0.6f
+                                    )
+                                    .clip(RoundedCornerShape(50))
                                     .clickable(onClick = onSaveToVault)
-                                    .testTag("zd_save_message_button"),
-                                color = colors.elevated,
-                                border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.35f)),
-                                shape = RoundedCornerShape(8.dp)
+                                    .testTag("zd_save_message_button")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.BookmarkAdd,
                                         contentDescription = "Save Response to Vault",
                                         tint = colors.accentPrimary,
-                                        modifier = Modifier.size(13.dp)
+                                        modifier = Modifier.size(12.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
                                         text = "Save",
                                         style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Medium,
                                         color = colors.accentPrimary
                                     )
                                 }
@@ -772,6 +854,7 @@ private fun ZdStreamingChatBubble(
     onCopy: () -> Unit
 ) {
     val colors = ZedTheme.colors
+    val miniPillFill = if (colors.isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.045f)
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.Start
@@ -781,15 +864,15 @@ private fun ZdStreamingChatBubble(
                 .fillMaxWidth(0.96f)
                 .testTag("zd_streaming_bubble"),
             shape = RoundedCornerShape(
-                topStart = 18.dp,
-                topEnd = 18.dp,
-                bottomStart = 4.dp,
-                bottomEnd = 18.dp
+                topStart = 22.dp,
+                topEnd = 22.dp,
+                bottomStart = 6.dp,
+                bottomEnd = 22.dp
             ),
             colors = CardDefaults.cardColors(containerColor = colors.card),
-            border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.55f))
+            border = BorderStroke(1.dp, colors.border)
         ) {
-            Column(modifier = Modifier.padding(14.dp)) {
+            Column(modifier = Modifier.padding(15.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -803,29 +886,32 @@ private fun ZdStreamingChatBubble(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "ZD • Live Strategy",
+                            text = "ZD · Live Strategy",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = colors.accentPrimary
                         )
                     }
-                    Surface(
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(onClick = onCopy),
-                        color = colors.elevated,
-                        border = BorderStroke(1.dp, colors.border),
-                        shape = RoundedCornerShape(8.dp)
+                            .zedGlassSurface(
+                                shape = RoundedCornerShape(50),
+                                fill = miniPillFill,
+                                isDark = colors.isDark,
+                                sheenStrength = 0.6f
+                            )
+                            .clip(RoundedCornerShape(50))
+                            .clickable(onClick = onCopy)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
                                 imageVector = Icons.Default.ContentCopy,
                                 contentDescription = "Copy Response",
                                 tint = colors.textSecondary,
-                                modifier = Modifier.size(13.dp)
+                                modifier = Modifier.size(12.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(

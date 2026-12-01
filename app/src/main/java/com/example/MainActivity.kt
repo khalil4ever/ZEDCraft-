@@ -163,6 +163,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.slideInVertically
 import com.example.ui.components.zedSpecularEdge
 import com.example.ui.components.zedBorderBeam
+import com.example.ui.components.zedGlassSurface
 import com.example.ui.components.ZedEaseOut
 import com.example.ui.components.ZedCyberThemeBackdrop
 import com.example.ui.components.ZedToastHost
@@ -618,9 +619,13 @@ private fun FixedAppHeader(
                     onClick = onBackClick,
                     modifier = Modifier
                         .size(36.dp)
+                        .zedGlassSurface(
+                            shape = CircleShape,
+                            fill = colors.card,
+                            isDark = colors.isDark,
+                            sheenStrength = 0.85f
+                        )
                         .clip(CircleShape)
-                        .background(colors.card)
-                        .border(1.dp, colors.border, CircleShape)
                         .testTag("header_back_button")
                 ) {
                     Icon(
@@ -669,18 +674,19 @@ private fun FixedAppHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Minimal channel avatar / connect pill
-            Surface(
+            // Frosted glass channel avatar / connect pill
+            Box(
                 modifier = Modifier
+                    .zedGlassSurface(
+                        shape = CircleShape,
+                        fill = colors.card,
+                        isDark = colors.isDark,
+                        rimTint = if (activeChannelTitle != null) null else colors.accentPrimary,
+                        sheenStrength = 0.9f
+                    )
                     .clip(CircleShape)
                     .clickable { onSwitchChannelClick() }
-                    .testTag("header_channel_switch_pill"),
-                shape = CircleShape,
-                color = colors.card,
-                border = BorderStroke(
-                    1.dp,
-                    if (activeChannelTitle != null) colors.border else colors.accentPrimary.copy(alpha = 0.55f)
-                )
+                    .testTag("header_channel_switch_pill")
             ) {
                 if (!activeChannelThumb.isNullOrBlank()) {
                     AsyncImage(
@@ -718,13 +724,20 @@ private fun FixedAppHeader(
                 onClick = onOpenCreditsClick,
                 modifier = Modifier
                     .size(34.dp)
+                    .zedGlassSurface(
+                        shape = CircleShape,
+                        fill = colors.card,
+                        isDark = colors.isDark,
+                        sheenStrength = 0.7f
+                    )
+                    .clip(CircleShape)
                     .testTag("header_credits_button")
             ) {
                 Icon(
                     imageVector = Icons.Default.Info,
                     contentDescription = "About",
-                    tint = colors.textMuted,
-                    modifier = Modifier.size(18.dp)
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(17.dp)
                 )
             }
         }
@@ -738,11 +751,13 @@ private fun ZedCraftBottomNavigationBar(
     onSelectTab: (PrimaryTab) -> Unit
 ) {
     val colors = ZedTheme.colors
-    // Split Spatial Navigation: 4 primary destinations in a minimal pill + detached floating ZD AI orb
+    // Split Spatial Navigation: 4 primary destinations in a polished frosted glass capsule + detached floating AI orb
     val navTabs = listOf(PrimaryTab.Home, PrimaryTab.Optimize, PrimaryTab.Research, PrimaryTab.Profile)
     val selectedNavIndex = navTabs.indexOf(selectedTab)
     val isZdSelected = selectedTab == PrimaryTab.Zd
     val pillShape = RoundedCornerShape(30.dp)
+    val indicatorShape = RoundedCornerShape(24.dp)
+    val indicatorFill = if (colors.isDark) Color.White.copy(alpha = 0.11f) else Color.Black.copy(alpha = 0.065f)
 
     Row(
         modifier = Modifier
@@ -751,7 +766,7 @@ private fun ZedCraftBottomNavigationBar(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Left: Minimal 4-destination capsule pill
+        // Left: Polished frosted glass 4-destination capsule dock
         BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
@@ -759,19 +774,23 @@ private fun ZedCraftBottomNavigationBar(
                 .shadow(
                     elevation = if (colors.isDark) 20.dp else 10.dp,
                     shape = pillShape,
-                    ambientColor = Color.Black.copy(alpha = 0.4f),
-                    spotColor = Color.Black.copy(alpha = 0.45f)
+                    ambientColor = Color.Black.copy(alpha = 0.36f),
+                    spotColor = Color.Black.copy(alpha = 0.42f)
+                )
+                .zedGlassSurface(
+                    shape = pillShape,
+                    fill = colors.dock,
+                    isDark = colors.isDark,
+                    sheenStrength = 1.2f
                 )
                 .clip(pillShape)
-                .background(colors.dock)
-                .border(1.dp, colors.borderStrong.copy(alpha = 0.7f), pillShape)
                 .padding(5.dp)
         ) {
             val itemWidth = maxWidth / navTabs.size
             if (selectedNavIndex >= 0) {
                 val indicatorOffset by animateDpAsState(
                     targetValue = itemWidth * selectedNavIndex,
-                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 420f),
+                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
                     label = "dock_indicator_offset"
                 )
                 Box(
@@ -779,9 +798,13 @@ private fun ZedCraftBottomNavigationBar(
                         .offset(x = indicatorOffset)
                         .width(itemWidth)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(colors.elevated)
-                        .border(1.dp, colors.borderStrong.copy(alpha = 0.7f), RoundedCornerShape(24.dp))
+                        .zedGlassSurface(
+                            shape = indicatorShape,
+                            fill = indicatorFill,
+                            isDark = colors.isDark,
+                            sheenStrength = 0.9f
+                        )
+                        .clip(indicatorShape)
                 )
             }
 
@@ -793,11 +816,16 @@ private fun ZedCraftBottomNavigationBar(
                         animationSpec = tween(200, easing = ZedEaseOut),
                         label = "dock_tint_${tab.name}"
                     )
+                    val dotSize by animateDpAsState(
+                        targetValue = if (isSelected) 4.dp else 0.dp,
+                        animationSpec = spring(dampingRatio = 0.7f, stiffness = 480f),
+                        label = "dock_dot_${tab.name}"
+                    )
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(24.dp))
+                            .clip(indicatorShape)
                             .selectable(
                                 selected = isSelected,
                                 role = Role.Tab,
@@ -816,7 +844,7 @@ private fun ZedCraftBottomNavigationBar(
                         Spacer(modifier = Modifier.height(3.dp))
                         Box(
                             modifier = Modifier
-                                .size(if (isSelected) 4.dp else 0.dp)
+                                .size(dotSize)
                                 .clip(CircleShape)
                                 .background(colors.accentPrimary)
                         )
@@ -825,7 +853,7 @@ private fun ZedCraftBottomNavigationBar(
             }
         }
 
-        // Right: Cute Floating Image 3 Motion AI Mascot Orb (tapping opens AI Chat directly)
+        // Right: Cute Floating AI Mascot Orb (tapping opens AI Chat directly)
         CuteAiMascotMotionOrb(
             size = 54.dp,
             selected = isZdSelected,
