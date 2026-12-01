@@ -76,6 +76,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
@@ -102,6 +103,10 @@ import com.example.ui.theme.ZedPurpleAccent
 import com.example.ui.theme.ZedTextMuted
 import com.example.ui.theme.ZedTextPrimary
 import com.example.ui.theme.ZedTextSecondary
+import androidx.compose.animation.AnimatedVisibility
+import com.example.ui.components.ZedAiEngineSetupCard
+import com.example.ui.components.ZedMeshPreset
+import com.example.ui.components.ZedMeshSquircleBadge
 import com.example.ui.theme.ZedTheme
 import com.example.ui.viewmodel.ZedCraftUiState
 import com.example.ui.viewmodel.ZedCraftViewModel
@@ -126,7 +131,11 @@ fun ZdAssistantScreen(
                 title = title,
                 content = content
             )
-        }
+        },
+        onSelectAiModel = { modelId -> viewModel.selectAiModel(modelId) },
+        onSaveAiApiKey = { key -> viewModel.saveCustomAiApiKey(key) },
+        onClearAiApiKey = { viewModel.clearCustomAiApiKey() },
+        onTestAiConnection = { viewModel.testAiConnection() }
     )
 }
 
@@ -139,12 +148,17 @@ fun ZdAssistantContent(
     onRetryLastPrompt: () -> Unit,
     onDismissError: () -> Unit,
     onClearChat: () -> Unit,
-    onSaveToVault: (title: String, content: String) -> Unit
+    onSaveToVault: (title: String, content: String) -> Unit,
+    onSelectAiModel: ((String) -> Unit)? = null,
+    onSaveAiApiKey: ((String) -> Unit)? = null,
+    onClearAiApiKey: (() -> Unit)? = null,
+    onTestAiConnection: (() -> Unit)? = null
 ) {
     val colors = ZedTheme.colors
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
     var inputPrompt by remember { mutableStateOf("") }
+    var showAiEngineSetup by remember { mutableStateOf(onSaveAiApiKey != null && !uiState.isAiKeyConfigured) }
     val listState = rememberLazyListState()
 
     val quickActionPrompts = remember(uiState.activeChannel) {
@@ -181,11 +195,11 @@ fun ZdAssistantContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(Color.Transparent)
     ) {
-        // ZD Status Header Strip + Quick Action Pills
+        // ZD Status Header Strip + 2026 AI Engine Pill + Quick Action Pills
         Surface(
-            color = colors.surface,
+            color = colors.surface.copy(alpha = if (colors.isDark) 0.78f else 0.90f),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
@@ -198,28 +212,14 @@ fun ZdAssistantContent(
                         modifier = Modifier.weight(1f),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        colors = listOf(
-                                            colors.accentPrimary.copy(alpha = 0.22f),
-                                            ZedBrandKellyGreen.copy(alpha = 0.32f)
-                                        )
-                                    )
-                                )
-                                .border(1.dp, colors.accentPrimary.copy(alpha = 0.45f), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "ZD Coach",
-                                tint = colors.accentPrimary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
+                        ZedMeshSquircleBadge(
+                            preset = ZedMeshPreset.CYAN_MAGENTA,
+                            icon = Icons.Default.AutoAwesome,
+                            contentDescription = "ZD Coach",
+                            size = 40.dp,
+                            iconSize = 19.dp,
+                            cornerRadius = 13.dp
+                        )
                         Spacer(modifier = Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Row(
@@ -227,7 +227,7 @@ fun ZdAssistantContent(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Text(
-                                    text = "ZD • YouTube Strategy Coach",
+                                    text = "ZD • Strategy Coach",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = colors.textPrimary,
@@ -239,27 +239,61 @@ fun ZdAssistantContent(
                                         .size(7.dp)
                                         .clip(CircleShape)
                                         .background(
-                                            if (uiState.isZdThinking) colors.accentPrimary else colors.success
+                                            when {
+                                                uiState.isZdThinking -> colors.accentPrimary
+                                                uiState.isAiKeyConfigured -> colors.success
+                                                else -> colors.warning
+                                            }
                                         )
                                 )
                             }
                             Text(
                                 text = when {
                                     uiState.isZdThinking && !uiState.streamingZdMessage.isNullOrBlank() ->
-                                        "Streaming channel-aware strategy..."
+                                        "Streaming via ${uiState.activeAiModelName}..."
                                     uiState.isZdThinking ->
                                         "Analyzing channel metrics & crafting answer..."
+                                    !uiState.isAiKeyConfigured && onSaveAiApiKey != null ->
+                                        "Tap 'AI Engine' to paste a free 2026 Gemini/Groq key"
                                     uiState.activeChannel != null ->
-                                        "Ready • ${uiState.activeChannel.title} (${uiState.activeChannel.handle})"
+                                        "${uiState.activeAiModelName} • ${uiState.activeChannel.title}"
                                     else ->
-                                        "Ready • Ask about titles, CTR, hooks & growth"
+                                        "Online • ${uiState.activeAiModelName}"
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = if (uiState.isZdThinking) colors.accentPrimary else colors.success,
+                                color = when {
+                                    uiState.isZdThinking -> colors.accentPrimary
+                                    !uiState.isAiKeyConfigured && onSaveAiApiKey != null -> colors.warning
+                                    else -> colors.success
+                                },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                    }
+
+                    if (onSaveAiApiKey != null) {
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable { showAiEngineSetup = !showAiEngineSetup }
+                                .testTag("zd_ai_engine_toggle_pill"),
+                            shape = RoundedCornerShape(50),
+                            color = if (uiState.isAiKeyConfigured) colors.elevated else colors.accentPrimary.copy(alpha = 0.2f),
+                            border = BorderStroke(
+                                1.dp,
+                                if (uiState.isAiKeyConfigured) colors.borderStrong else colors.accentPrimary
+                            )
+                        ) {
+                            Text(
+                                text = if (showAiEngineSetup) "Hide AI" else if (uiState.isAiKeyConfigured) "AI Model" else "Setup AI",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (uiState.isAiKeyConfigured) colors.textPrimary else colors.accentPrimary,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
                     }
 
                     IconButton(
@@ -273,6 +307,29 @@ fun ZdAssistantContent(
                             contentDescription = "Reset ZD Conversation",
                             tint = colors.textSecondary
                         )
+                    }
+                }
+
+                // Inline 2026 Free AI Engine & Model Switcher Drawer
+                if (onSaveAiApiKey != null) {
+                    AnimatedVisibility(visible = showAiEngineSetup) {
+                        Column {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            ZedAiEngineSetupCard(
+                                isAiKeyConfigured = uiState.isAiKeyConfigured,
+                                hasCustomAiKey = uiState.hasCustomAiKey,
+                                selectedModelId = uiState.selectedAiModelId,
+                                activeModelName = uiState.activeAiModelName,
+                                activeProviderLabel = uiState.activeAiProviderLabel,
+                                isTestingConnection = uiState.isTestingAiConnection,
+                                connectionTestResult = uiState.aiConnectionTestResult,
+                                onSelectModel = { onSelectAiModel?.invoke(it) },
+                                onSaveApiKey = { key -> onSaveAiApiKey.invoke(key) },
+                                onClearCustomKey = { onClearAiApiKey?.invoke() },
+                                onTestConnection = { onTestAiConnection?.invoke() },
+                                compactHeader = true
+                            )
+                        }
                     }
                 }
 

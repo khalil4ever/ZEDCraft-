@@ -7,17 +7,15 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
 /**
- * ZEDCraft 2.0 "Obsidian Volt" Design Tokens (2026)
+ * ZEDCraft 2.1 "NEXORA × CYBER-GLASS" Design Tokens (2026)
  *
- * - Signature Brand Primary: Electric Volt Lime (#D9FF00)
- * - Signature Brand Secondary: Deep Kelly Forest Green (#007E08)
- * - Tinted (never pure black / pure gray) neutrals so surfaces feel warm and intentional.
- * - Hairline borders + layered surfaces instead of heavy shadows (shadcn/ui-style discipline).
- *
- * Every semantic token below is theme-aware: it resolves from [ZedPaletteState], a snapshot
- * state flipped by [ZEDCraftTheme]. Because reads go through Compose snapshot state, any
- * composable or draw lambda reading a token automatically re-renders when the user toggles
- * Light / Dark mode — so every legacy screen gets full Light Mode parity for free.
+ * Inspired directly by the 4 studio reference boards + ZEDCraft's red/emerald YouTube logo:
+ * - Obsidian Void surfaces (#060508) with translucent frosted glass cards (#D9100D14)
+ *   so the non-intrusive Cyber Theme Backdrop breathes subtly behind the UI.
+ * - Electric Crimson Primary (#F41F4E) for high-energy creator CTAs & Nexora hero charts.
+ * - Cyber Emerald Secondary (#22E584) for positive growth deltas & live connected badges.
+ * - Iridescent Aurora rim gradients & 6 organic mesh-gradient squircle palettes.
+ * - Snapshot-backed dynamic tokens so every screen supports both Dark & Light modes seamlessly.
  */
 object ZedPaletteState {
     var isDark by mutableStateOf(true)
@@ -28,56 +26,66 @@ private inline fun themed(dark: Color, light: Color): Color =
     if (ZedPaletteState.isDark) dark else light
 
 // ---------------------------------------------------------------------------
-// Fixed brand hex tokens (identical in both themes)
+// Fixed brand hex tokens
 // ---------------------------------------------------------------------------
-val ZedBrandVoltLime = Color(0xFFD9FF00)       // Primary (#D9FF00)
-val ZedBrandKellyGreen = Color(0xFF007E08)     // Secondary (#007E08)
-val ZedBrandMidGradient = Color(0xFF7ED903)    // Midpoint of #007E08 -> #D9FF00 gradient
-val ZedBrandLegibleGreen = Color(0xFF3DDC6E)   // High-contrast vivid emerald for dark surfaces
-val ZedBrandGlow = Color(0xFFD9FF00)           // Signature glow
-val ZedOnPrimaryDark = Color(0xFF061407)       // Deep ink on #D9FF00 buttons
+val ZedBrandCrimson = Color(0xFFF41F4E)        // Nexora Electric Crimson primary
+val ZedBrandCrimsonDeep = Color(0xFFB30D35)    // Deep crimson hero shadow
+val ZedBrandCrimsonGlow = Color(0xFFFF3864)    // Luminous crimson highlight
+val ZedBrandVoltLime = Color(0xFFD9FF00)       // Kept for compatibility & mesh squircles
+val ZedBrandKellyGreen = Color(0xFF007E08)     // Kept for compatibility
+val ZedBrandMidGradient = Color(0xFFFF4D6D)
+val ZedBrandLegibleGreen = Color(0xFF22E584)   // High-contrast growth emerald
+val ZedBrandGlow = ZedBrandCrimsonGlow
+val ZedOnPrimaryDark = Color(0xFFFFFFFF)       // Crisp white on Electric Crimson
+
+// Iridescent Aurora Palette (Image 2 luminous glass pill rims)
+val ZedAuroraCyan = Color(0xFF67E8F9)
+val ZedAuroraViolet = Color(0xFFC084FC)
+val ZedAuroraRose = Color(0xFFFB7185)
+val ZedAuroraGold = Color(0xFFFDE047)
+val ZedAuroraCobalt = Color(0xFF60A5FA)
 
 // ---------------------------------------------------------------------------
-// Raw palettes (used to build the Material + extended schemes)
+// Raw palettes (Dark Nexora Obsidian & Crisp Daylight)
 // ---------------------------------------------------------------------------
 object ZedDarkPalette {
-    val bg = Color(0xFF06080A)          // Obsidian canvas (green-tinted, not pure black)
-    val surface = Color(0xFF0B0F12)     // Header / dock surface
-    val card = Color(0xFF10151A)        // Primary card
-    val elevated = Color(0xFF161D23)    // Nested chip / input surface
-    val border = Color(0xFF1F2930)      // Hairline
-    val borderStrong = Color(0xFF2C3943)
-    val textPrimary = Color(0xFFF1F5F2)
-    val textSecondary = Color(0xFFA0ADA6)
-    val textMuted = Color(0xFF6B7871)
-    val accent = ZedBrandVoltLime
-    val onAccent = ZedOnPrimaryDark
+    val bg = Color(0xFF060508)           // Deep crimson-tinted obsidian void
+    val surface = Color(0xE60B090F)      // Translucent header / rail glass
+    val card = Color(0xD6110E16)         // Frosted obsidian glass card (backdrop breathes behind)
+    val elevated = Color(0xE61A1522)     // Nested pill / input glass
+    val border = Color(0xFF2A2133)       // Hairline glass stroke
+    val borderStrong = Color(0xFF3E2D4A)
+    val textPrimary = Color(0xFFF7F5F9)
+    val textSecondary = Color(0xFFB1A8BC)
+    val textMuted = Color(0xFF7B7187)
+    val accent = ZedBrandCrimson
+    val onAccent = Color(0xFFFFFFFF)
     val accentSecondary = ZedBrandLegibleGreen
-    val onAccentSecondary = Color(0xFF04140A)
+    val onAccentSecondary = Color(0xFF04140B)
     val success = Color(0xFF22C55E)
-    val warning = Color(0xFFF5A524)
-    val error = Color(0xFFF2555A)
-    val info = Color(0xFF5AB8FF)
+    val warning = Color(0xFFF59E0B)
+    val error = Color(0xFFFF4D6D)
+    val info = Color(0xFF60A5FA)
 }
 
 object ZedLightPalette {
-    val bg = Color(0xFFF5F6F2)          // Warm studio daylight
-    val surface = Color(0xFFFFFFFF)
-    val card = Color(0xFFFFFFFF)
-    val elevated = Color(0xFFEEF1EA)
-    val border = Color(0xFFDFE4DB)
-    val borderStrong = Color(0xFFC9D1C4)
-    val textPrimary = Color(0xFF0B140D)
-    val textSecondary = Color(0xFF475649)
-    val textMuted = Color(0xFF768478)
-    val accent = Color(0xFF007E08)
+    val bg = Color(0xFFF7F4F6)           // Warm alabaster daylight
+    val surface = Color(0xF2FFFFFF)
+    val card = Color(0xEBFFFFFF)
+    val elevated = Color(0xFFF1EBF0)
+    val border = Color(0xFFE3D8E0)
+    val borderStrong = Color(0xFFCEBCC9)
+    val textPrimary = Color(0xFF120C14)
+    val textSecondary = Color(0xFF544659)
+    val textMuted = Color(0xFF837389)
+    val accent = Color(0xFFD9113D)
     val onAccent = Color(0xFFFFFFFF)
     val accentSecondary = Color(0xFF15803D)
     val onAccentSecondary = Color(0xFFFFFFFF)
     val success = Color(0xFF15803D)
     val warning = Color(0xFFB45309)
     val error = Color(0xFFDC2626)
-    val info = Color(0xFF1D6FD6)
+    val info = Color(0xFF2563EB)
 }
 
 // ---------------------------------------------------------------------------
@@ -90,12 +98,12 @@ val ZedSurfaceElevated: Color get() = themed(ZedDarkPalette.elevated, ZedLightPa
 val ZedGlassBorder: Color get() = themed(ZedDarkPalette.border, ZedLightPalette.border)
 val ZedGlassBorderStrong: Color get() = themed(ZedDarkPalette.borderStrong, ZedLightPalette.borderStrong)
 
-// Brand semantic tokens (accent resolves to a legible green on light surfaces)
+// Brand semantic tokens
 val ZedCyan: Color get() = themed(ZedDarkPalette.accent, ZedLightPalette.accent)
-val ZedCyanSoft: Color get() = themed(Color(0xFFC2EB00), Color(0xFF16A34A))
+val ZedCyanSoft: Color get() = themed(Color(0xFFFF5C7C), Color(0xFFE11D48))
 val ZedViolet: Color get() = themed(ZedDarkPalette.accentSecondary, ZedLightPalette.accentSecondary)
-val ZedVioletDeep = ZedBrandKellyGreen
-val ZedPinkAccent: Color get() = themed(Color(0xFFA8F205), Color(0xFF4D7C0F))
+val ZedVioletDeep = ZedBrandCrimsonDeep
+val ZedPinkAccent: Color get() = themed(Color(0xFFFF3864), Color(0xFFBE123C))
 val ZedOnAccent: Color get() = themed(ZedDarkPalette.onAccent, ZedLightPalette.onAccent)
 val ZedOnAccentSecondary: Color get() = themed(ZedDarkPalette.onAccentSecondary, ZedLightPalette.onAccentSecondary)
 
@@ -111,25 +119,35 @@ val ZedTextSecondary: Color get() = themed(ZedDarkPalette.textSecondary, ZedLigh
 val ZedTextMuted: Color get() = themed(ZedDarkPalette.textMuted, ZedLightPalette.textMuted)
 
 // ---------------------------------------------------------------------------
-// Reusable brand gradient brushes
+// Reusable Nexora & Aurora gradient brushes
 // ---------------------------------------------------------------------------
 val ZedBrandLinearGradient: Brush
-    get() = Brush.linearGradient(colors = listOf(ZedBrandVoltLime, ZedBrandMidGradient, ZedBrandKellyGreen))
+    get() = Brush.linearGradient(colors = listOf(ZedBrandCrimsonGlow, ZedBrandCrimson, ZedBrandCrimsonDeep))
 
 val ZedBrandReverseLinearGradient: Brush
-    get() = Brush.linearGradient(colors = listOf(ZedBrandKellyGreen, ZedBrandMidGradient, ZedBrandVoltLime))
+    get() = Brush.linearGradient(colors = listOf(ZedBrandCrimsonDeep, ZedBrandCrimson, ZedBrandCrimsonGlow))
+
+val ZedAuroraRimGradient: Brush
+    get() = Brush.linearGradient(
+        colors = listOf(
+            ZedAuroraCyan.copy(alpha = 0.85f),
+            ZedAuroraViolet.copy(alpha = 0.80f),
+            ZedAuroraRose.copy(alpha = 0.90f),
+            ZedAuroraGold.copy(alpha = 0.70f)
+        )
+    )
 
 val ZedGlassCardGradient: Brush
     get() = Brush.verticalGradient(
         colors = if (ZedPaletteState.isDark) {
-            listOf(Color(0xFF131A20), Color(0xFF0E1317))
+            listOf(Color(0xDF16111D), Color(0xD40D0A12))
         } else {
-            listOf(Color(0xFFFFFFFF), Color(0xFFF8FAF6))
+            listOf(Color(0xF5FFFFFF), Color(0xEBFAF6F8))
         }
     )
 
 // ---------------------------------------------------------------------------
-// Backward-compatible semantic aliases used across ZEDCraft screens
+// Backward-compatible semantic aliases used across all ZEDCraft screens
 // ---------------------------------------------------------------------------
 val ZedDarkBackground: Color get() = ZedBgPrimary
 val ZedGlassSurface: Color get() = ZedSurfaceCard
@@ -141,7 +159,7 @@ val ZedEmeraldSuccess: Color get() = ZedSuccess
 val ZedAmberWarning: Color get() = ZedWarning
 val ZedCoralError: Color get() = ZedError
 
-// Light Mode Palette constants (kept for source compatibility)
+// Light Mode constants
 val ZedLightBg = ZedLightPalette.bg
 val ZedLightSurface = ZedLightPalette.surface
 val ZedLightCard = ZedLightPalette.card

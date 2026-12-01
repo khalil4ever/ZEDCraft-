@@ -94,7 +94,7 @@ fun ResearchScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background)
+            .background(Color.Transparent)
     ) {
         ResearchSubTabBar(
             selected = uiState.selectedResearchSubTab,
@@ -710,14 +710,14 @@ private fun CompetitorBenchmarkSection(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ZedCyanPrimary,
-                        contentColor = ZedDarkBackground
+                        contentColor = ZedOnAccent
                     )
                 ) {
                     if (uiState.isComparingCompetitors) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = ZedDarkBackground
+                            color = ZedOnAccent
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Benchmarking Channels...")
@@ -966,14 +966,14 @@ private fun CommentSentimentSection(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ZedCyanPrimary,
-                        contentColor = ZedDarkBackground
+                        contentColor = ZedOnAccent
                     )
                 ) {
                     if (uiState.isAnalyzingComments) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = ZedDarkBackground
+                            color = ZedOnAccent
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Mining Comments & Sentiment...")

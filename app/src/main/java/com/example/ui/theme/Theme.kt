@@ -37,9 +37,9 @@ data class ZedExtendedColors(
     val borderStrong: Color = border,
     val onAccentSecondary: Color = onAccentPrimary,
     val info: Color = accentSecondary,
-    /** Specular top-edge highlight used on premium surfaces. */
+    /** Specular top-edge highlight used on frosted glass surfaces. */
     val sheen: Color = Color.Transparent,
-    /** Floating dock / glass container color. */
+    /** Floating capsule dock glass container color. */
     val dock: Color = surface
 )
 
@@ -62,8 +62,8 @@ private val DarkExtendedColors = ZedExtendedColors(
     borderStrong = ZedDarkPalette.borderStrong,
     onAccentSecondary = ZedDarkPalette.onAccentSecondary,
     info = ZedDarkPalette.info,
-    sheen = Color.White.copy(alpha = 0.06f),
-    dock = Color(0xF20E1317)
+    sheen = Color.White.copy(alpha = 0.09f),
+    dock = Color(0xEB0E0B13)
 )
 
 private val LightExtendedColors = ZedExtendedColors(
@@ -85,8 +85,8 @@ private val LightExtendedColors = ZedExtendedColors(
     borderStrong = ZedLightPalette.borderStrong,
     onAccentSecondary = ZedLightPalette.onAccentSecondary,
     info = ZedLightPalette.info,
-    sheen = Color.White.copy(alpha = 0.7f),
-    dock = Color(0xF7FFFFFF)
+    sheen = Color.White.copy(alpha = 0.85f),
+    dock = Color(0xF5FFFFFF)
 )
 
 val LocalZedColors = staticCompositionLocalOf { DarkExtendedColors }
@@ -100,14 +100,14 @@ object ZedTheme {
 private val ZedDarkColorScheme = darkColorScheme(
     primary = ZedDarkPalette.accent,
     onPrimary = ZedDarkPalette.onAccent,
-    primaryContainer = Color(0xFF1A2A10),
-    onPrimaryContainer = ZedBrandVoltLime,
+    primaryContainer = Color(0xFF330C17),
+    onPrimaryContainer = Color(0xFFFFB3C1),
     secondary = ZedDarkPalette.accentSecondary,
     onSecondary = ZedDarkPalette.onAccentSecondary,
-    secondaryContainer = Color(0xFF0F2A17),
+    secondaryContainer = Color(0xFF0C2A1A),
     onSecondaryContainer = ZedDarkPalette.textPrimary,
-    tertiary = ZedBrandMidGradient,
-    onTertiary = ZedOnPrimaryDark,
+    tertiary = ZedAuroraViolet,
+    onTertiary = Color(0xFF14071F),
     background = ZedDarkPalette.bg,
     onBackground = ZedDarkPalette.textPrimary,
     surface = ZedDarkPalette.surface,
@@ -127,13 +127,13 @@ private val ZedDarkColorScheme = darkColorScheme(
 private val ZedLightColorScheme = lightColorScheme(
     primary = ZedLightPalette.accent,
     onPrimary = ZedLightPalette.onAccent,
-    primaryContainer = Color(0xFFDDF5DE),
-    onPrimaryContainer = Color(0xFF004D04),
+    primaryContainer = Color(0xFFFFDCE3),
+    onPrimaryContainer = Color(0xFF6B041B),
     secondary = ZedLightPalette.accentSecondary,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFECFCCB),
-    onSecondaryContainer = Color(0xFF285400),
-    tertiary = ZedBrandKellyGreen,
+    secondaryContainer = Color(0xFFDCFCE7),
+    onSecondaryContainer = Color(0xFF0B4A23),
+    tertiary = Color(0xFF7C3AED),
     onTertiary = Color.White,
     background = ZedLightPalette.bg,
     onBackground = ZedLightPalette.textPrimary,
@@ -151,12 +151,11 @@ private val ZedLightColorScheme = lightColorScheme(
     onError = Color.White
 )
 
-/** 4-step radius scale: chips 10 / inputs 14 / cards 20 / sheets 28. */
 val ZedShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(22.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
 
@@ -165,7 +164,6 @@ fun ZEDCraftTheme(
     darkTheme: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    // Flip the global snapshot palette so every legacy Zed* token resolves for this theme.
     if (ZedPaletteState.isDark != darkTheme) {
         ZedPaletteState.isDark = darkTheme
     }
@@ -177,9 +175,9 @@ fun ZEDCraftTheme(
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
             @Suppress("DEPRECATION")
-            window.statusBarColor = colorScheme.surface.toArgb()
+            window.statusBarColor = Color.Transparent.toArgb()
             @Suppress("DEPRECATION")
-            window.navigationBarColor = colorScheme.background.toArgb()
+            window.navigationBarColor = Color.Transparent.toArgb()
             val insetsController = WindowCompat.getInsetsController(window, view)
             insetsController.isAppearanceLightStatusBars = !darkTheme
             insetsController.isAppearanceLightNavigationBars = !darkTheme

@@ -24,12 +24,116 @@ object ZedCraftAiConfig {
     const val DEFAULT_TEMPERATURE = 1.0
     const val DEFAULT_MAX_OUTPUT_TOKENS = 4096
 
-    // Verified direct Google AI Studio model chain with ZD_MAIN_MODEL first
+    // Verified December 2026 Google AI Studio Free-Tier model cascade (ZD_MAIN_MODEL first)
+    // Automatically fails over if any individual model hits free-tier RPM/RPD rate limits.
     val DIRECT_MODEL_CHAIN = listOf(
-        ZD_MAIN_MODEL,
-        "gemini-3.5-flash-lite",
-        LITE_MODEL
+        ZD_MAIN_MODEL,              // Gemini 4 Hydrogen (Free tier — flagship fast reasoning)
+        "gemini-3.8-flash",         // Gemini 3.8 Flash (Free tier — flagship agentic Flash)
+        "gemini-3.6-flash",         // Gemini 3.6 Flash (Free tier — balanced speed & reasoning)
+        "gemini-3.5-flash-lite",    // Gemini 3.5 Flash-Lite (Free tier — ultra-fast)
+        "gemini-3.1-flash-lite",    // Gemini 3.1 Flash-Lite (Free tier — high throughput)
+        "gemini-2.5-flash-lite",    // Gemini 2.5 Flash-Lite (Free tier — generous 10M quota)
+        LITE_MODEL                  // Rolling Flash-Lite latest alias
     )
+
+    // Verified 2026 Groq Free-Tier models (OpenAI-compatible, requires free gsk_... key)
+    val GROQ_FREE_MODELS = listOf(
+        "llama-3.3-70b-versatile",
+        "llama-3.1-8b-instant"
+    )
+
+    // Verified 2026 OpenRouter Free-Models Router (OpenAI-compatible, requires free sk-or-... key)
+    const val OPENROUTER_FREE_MODEL = "openrouter/free"
+
+    enum class AiProviderKind(val displayName: String, val keyPrefixHint: String, val getKeyUrl: String) {
+        GOOGLE_AI_STUDIO("Google AI Studio (Free)", "AIza...", "https://aistudio.google.com/apikey"),
+        GROQ("Groq Cloud (Free)", "gsk_...", "https://console.groq.com/keys"),
+        OPENROUTER("OpenRouter (Free Router)", "sk-or-...", "https://openrouter.ai/keys")
+    }
+
+    data class AiModelOption(
+        val id: String,
+        val label: String,
+        val badge: String,
+        val provider: AiProviderKind,
+        val description: String
+    )
+
+    val FREE_2026_MODEL_OPTIONS: List<AiModelOption> = listOf(
+        AiModelOption(
+            id = "auto",
+            label = "Auto Smart Cascade (2026)",
+            badge = "RECOMMENDED",
+            provider = AiProviderKind.GOOGLE_AI_STUDIO,
+            description = "Auto-routes Gemini 4 Hydrogen → 3.8 Flash → 3.6 Flash → 3.5/2.5 Flash-Lite so rate limits never block you."
+        ),
+        AiModelOption(
+            id = "gemini-4-hydrogen",
+            label = "Gemini 4 Hydrogen",
+            badge = "FREE TIER",
+            provider = AiProviderKind.GOOGLE_AI_STUDIO,
+            description = "Google's flagship Gemini 4 free-tier model with 1M context & fast reasoning."
+        ),
+        AiModelOption(
+            id = "gemini-3.8-flash",
+            label = "Gemini 3.8 Flash",
+            badge = "FREE TIER",
+            provider = AiProviderKind.GOOGLE_AI_STUDIO,
+            description = "High-intelligence agentic Flash model — free on Google AI Studio."
+        ),
+        AiModelOption(
+            id = "gemini-3.6-flash",
+            label = "Gemini 3.6 Flash",
+            badge = "FREE TIER",
+            provider = AiProviderKind.GOOGLE_AI_STUDIO,
+            description = "Fast, reliable multimodal Flash model for titles, thumbnails & scripts."
+        ),
+        AiModelOption(
+            id = "gemini-3.5-flash-lite",
+            label = "Gemini 3.5 Flash-Lite",
+            badge = "ULTRA FAST",
+            provider = AiProviderKind.GOOGLE_AI_STUDIO,
+            description = "Sub-second replies with high free-tier rate limits."
+        ),
+        AiModelOption(
+            id = "gemini-2.5-flash-lite",
+            label = "Gemini 2.5 Flash-Lite",
+            badge = "HIGH QUOTA",
+            provider = AiProviderKind.GOOGLE_AI_STUDIO,
+            description = "Rock-solid high-quota free-tier fallback model."
+        ),
+        AiModelOption(
+            id = "groq:llama-3.3-70b-versatile",
+            label = "Groq Llama 3.3 70B",
+            badge = "FREE KEY",
+            provider = AiProviderKind.GROQ,
+            description = "Blazing-fast open-weight 70B model using a free Groq API key (gsk_...)."
+        ),
+        AiModelOption(
+            id = "openrouter:openrouter/free",
+            label = "OpenRouter Free Auto",
+            badge = "FREE KEY",
+            provider = AiProviderKind.OPENROUTER,
+            description = "Routes automatically across top free 2026 LLMs via OpenRouter (sk-or-...)."
+        )
+    )
+
+    fun detectProviderFromKey(apiKey: String?): AiProviderKind {
+        val k = apiKey?.trim().orEmpty()
+        return when {
+            k.startsWith("gsk_") -> AiProviderKind.GROQ
+            k.startsWith("sk-or-") -> AiProviderKind.OPENROUTER
+            else -> AiProviderKind.GOOGLE_AI_STUDIO
+        }
+    }
+
+    fun resolveGeminiModelChain(preferredModelId: String?): List<String> {
+        val pref = preferredModelId?.trim().orEmpty()
+        if (pref.isBlank() || pref == "auto" || pref.startsWith("groq:") || pref.startsWith("openrouter:")) {
+            return DIRECT_MODEL_CHAIN
+        }
+        return (listOf(pref) + DIRECT_MODEL_CHAIN).distinct()
+    }
 
     const val ZD_GREETING = "ZD, your YouTube growth partner"
 
