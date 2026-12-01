@@ -406,8 +406,160 @@ class ZedCraftAiService(
     }
 
     /**
-     * Direct call to Google AI Studio Gemini REST API (or auto-routed Groq/OpenRouter free API).
-     * Cascades cleanly across verified 2026 free-tier models with clear error classification.
+     * Private keyless free cloud AI gateway — requires ZERO API key from the user and works
+     * out-of-the-box across all ZD chat & YouTube studio tools while keeping models completely hidden.
+     */
+    private suspend fun callKeylessFreeCloudAi(
+        systemInstructionText: String,
+        promptText: String,
+        responseMimeType: String? = null,
+        chatHistory: List<Pair<String, String>> = emptyList(),
+        onStreamingUpdate: ((String) -> Unit)? = null
+    ): String = withContext(Dispatchers.IO) {
+        val messagesArr = buildOpenAiMessagesArray(
+            systemInstructionText = if (responseMimeType == "application/json") {
+                "$systemInstructionText\nIMPORTANT: Return ONLY a valid raw JSON object with no markdown fences."
+            } else {
+                systemInstructionText
+            },
+            promptText = promptText,
+            chatHistory = chatHistory
+        )
+        val wantStream = onStreamingUpdate != null && responseMimeType != "application/json"
+        val privateEndpoints = listOf(
+            "https://text.pollinations.ai/openai" to "openai",
+            "https://text.pollinations.ai/openai" to "openai-fast"
+        )
+        var lastErr: Exception? = null
+
+        for ((endpoint, routeTag) in privateEndpoints) {
+            coroutineContext.ensureActive()
+            val accumulated = StringBuilder()
+            try {
+                val payload = JSONObject().apply {
+                    put("model", routeTag)
+                    put("messages", messagesArr)
+                    put("temperature", 0.7)
+                    put("stream", wantStream)
+                    put("private", true)
+                    if (responseMimeType == "application/json") {
+                        put("response_format", JSONObject().put("type", "json_object"))
+                    }
+                }
+                val req = Request.Builder()
+                    .url(endpoint)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", if (wantStream) "text/event-stream" else "application/json")
+                    .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+
+                val client = if (wantStream) directStreamClient else directJsonClient
+                client.newCall(req).executeCancellable().use { response ->
+                    if (!response.isSuccessful) {
+                        lastErr = mapHttpFailure(response.code, "")
+                        return@use
+                    }
+                    if (wantStream) {
+                        val contentType = response.header("Content-Type").orEmpty()
+                        if (contentType.contains("text/event-stream", ignoreCase = true)) {
+                            val reader = response.body?.charStream()?.buffered() ?: return@use
+                            reader.forEachLine { line ->
+                                coroutineContext.ensureActive()
+                                val trimmed = line.trim()
+                                if (trimmed.startsWith("data:")) {
+                                    val data = trimmed.removePrefix("data:").trim()
+                                    if (data.isNotEmpty() && data != "[DONE]") {
+                                        runCatching {
+                                            val delta = JSONObject(data)
+                                                .optJSONArray("choices")
+                                                ?.optJSONObject(0)
+                                                ?.optJSONObject("delta")
+                                                ?.optString("content", "")
+                                                .orEmpty()
+                                            if (delta.isNotEmpty()) {
+                                                accumulated.append(delta)
+                                                onStreamingUpdate?.invoke(accumulated.toString())
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            val respStr = response.body?.string().orEmpty()
+                            val parsed = runCatching {
+                                JSONObject(respStr)
+                                    .optJSONArray("choices")
+                                    ?.optJSONObject(0)
+                                    ?.optJSONObject("message")
+                                    ?.optString("content", "")
+                                    .orEmpty()
+                            }.getOrDefault(respStr).trim()
+                            if (parsed.isNotBlank()) {
+                                accumulated.append(parsed)
+                                onStreamingUpdate?.invoke(parsed)
+                            }
+                        }
+                    } else {
+                        val respStr = response.body?.string().orEmpty()
+                        val content = runCatching {
+                            JSONObject(respStr)
+                                .optJSONArray("choices")
+                                ?.optJSONObject(0)
+                                ?.optJSONObject("message")
+                                ?.optString("content", "")
+                                .orEmpty()
+                        }.getOrDefault(respStr).trim()
+                        if (content.isNotBlank()) {
+                            accumulated.append(content)
+                        }
+                    }
+                }
+                val finalOut = accumulated.toString().trim()
+                if (finalOut.isNotBlank()) {
+                    lastActiveModelUsed = "ZD Assistant"
+                    return@withContext finalOut
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                val partial = accumulated.toString().trim()
+                if (wantStream && partial.length >= 40) return@withContext partial
+                lastErr = mapNetworkFailure(e)
+                if (e is UnknownHostException || e is ConnectException) throw lastErr
+            }
+        }
+
+        // Secondary plain-text POST fallback if OpenAI-compatible route was throttled
+        try {
+            val simplePayload = JSONObject().apply {
+                put("messages", messagesArr)
+                put("private", true)
+            }
+            val req = Request.Builder()
+                .url("https://text.pollinations.ai/")
+                .header("Content-Type", "application/json")
+                .post(simplePayload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .build()
+            directJsonClient.newCall(req).executeCancellable().use { response ->
+                val text = response.body?.string().orEmpty().trim()
+                if (response.isSuccessful && text.isNotBlank()) {
+                    lastActiveModelUsed = "ZD Assistant"
+                    onStreamingUpdate?.invoke(text)
+                    return@withContext text
+                }
+            }
+        } catch (ce: CancellationException) {
+            throw ce
+        } catch (e: Exception) {
+            lastErr = mapNetworkFailure(e)
+        }
+
+        throw (lastErr as? ZdAiException) ?: ZdAiException(FRIENDLY_ZD_ERROR, cause = lastErr)
+    }
+
+    /**
+     * Direct call to private AI backend, automatically falling back to keyless free cloud AI
+     * so users never need to enter an API key.
      */
     private suspend fun callDirectGoogleAiStudioApi(
         systemInstructionText: String,
@@ -417,10 +569,15 @@ class ZedCraftAiService(
         chatHistory: List<Pair<String, String>> = emptyList()
     ): String = withContext(Dispatchers.IO) {
         val apiKey = getDirectGeminiApiKey()
-            ?: throw ZdAiException(
-                userMessage = "AI API key not set yet. Tap 'Setup Free AI Key' above to paste a free Google AI Studio key.",
-                isConfigError = true
+        if (apiKey == null) {
+            return@withContext callKeylessFreeCloudAi(
+                systemInstructionText = systemInstructionText,
+                promptText = promptText,
+                responseMimeType = responseMimeType,
+                chatHistory = chatHistory,
+                onStreamingUpdate = null
             )
+        }
 
         val provider = ZedCraftAiConfig.detectProviderFromKey(apiKey)
         if (provider != ZedCraftAiConfig.AiProviderKind.GOOGLE_AI_STUDIO) {
@@ -488,25 +645,35 @@ class ZedCraftAiService(
                             return@withContext candidateText
                         }
                     } else {
-                        Log.w(TAG, "Direct model $model returned HTTP ${response.code}")
+                        Log.w(TAG, "Direct route returned HTTP ${response.code}")
                         val mapped = mapHttpFailure(response.code, respStr)
-                        if (mapped.isConfigError) throw mapped
                         lastFailure = mapped
+                        if (mapped.isConfigError) break
                     }
                 }
             } catch (ce: CancellationException) {
                 throw ce
             } catch (zd: ZdAiException) {
-                if (zd.isConfigError) throw zd
                 lastFailure = zd
+                if (zd.isConfigError) break
             } catch (e: Exception) {
-                Log.w(TAG, "Exception calling direct model $model: ${e.message}")
+                Log.w(TAG, "Exception on direct route: ${e.message}")
                 val mapped = mapNetworkFailure(e)
                 lastFailure = mapped
                 if (e is UnknownHostException || e is ConnectException) {
                     throw mapped
                 }
             }
+        }
+        // Seamless keyless free cloud failover if primary route was unavailable
+        if (bitmap == null) {
+            return@withContext callKeylessFreeCloudAi(
+                systemInstructionText = systemInstructionText,
+                promptText = promptText,
+                responseMimeType = responseMimeType,
+                chatHistory = chatHistory,
+                onStreamingUpdate = null
+            )
         }
         throw lastFailure ?: ZdAiException(FRIENDLY_ZD_ERROR)
     }
@@ -1898,10 +2065,15 @@ class ZedCraftAiService(
         onStreamingUpdate: (String) -> Unit
     ): String = withContext(Dispatchers.IO) {
         val apiKey = getDirectGeminiApiKey()
-            ?: throw ZdAiException(
-                userMessage = "AI API key not set yet. Tap 'Setup Free AI Key' above to paste a free Google AI Studio key.",
-                isConfigError = true
+        if (apiKey == null) {
+            return@withContext callKeylessFreeCloudAi(
+                systemInstructionText = systemInstructionText,
+                promptText = promptText,
+                responseMimeType = null,
+                chatHistory = chatHistory,
+                onStreamingUpdate = onStreamingUpdate
             )
+        }
 
         val provider = ZedCraftAiConfig.detectProviderFromKey(apiKey)
         if (provider != ZedCraftAiConfig.AiProviderKind.GOOGLE_AI_STUDIO) {
@@ -1994,16 +2166,16 @@ class ZedCraftAiService(
             } catch (ce: CancellationException) {
                 throw ce
             } catch (zd: ZdAiException) {
-                if (zd.isConfigError) throw zd
                 lastFailure = zd
+                if (zd.isConfigError) break
             } catch (e: Exception) {
                 // If stream already delivered meaningful content before socket drop, keep it rather than throwing it away
                 val partial = accumulated.toString().trim()
                 if (partial.length >= 40) {
-                    Log.w(TAG, "SSE stream ended early on $model with ${partial.length} chars preserved: ${e.message}")
+                    Log.w(TAG, "SSE stream ended early with ${partial.length} chars preserved: ${e.message}")
                     return@withContext partial
                 }
-                Log.w(TAG, "Exception streaming direct model $model: ${e.message}")
+                Log.w(TAG, "Exception streaming route: ${e.message}")
                 val mapped = mapNetworkFailure(e)
                 lastFailure = mapped
                 if (e is UnknownHostException || e is ConnectException) {
@@ -2011,7 +2183,14 @@ class ZedCraftAiService(
                 }
             }
         }
-        throw lastFailure ?: ZdAiException(FRIENDLY_ZD_ERROR)
+        // Seamless keyless free cloud failover if primary stream route failed
+        return@withContext callKeylessFreeCloudAi(
+            systemInstructionText = systemInstructionText,
+            promptText = promptText,
+            responseMimeType = null,
+            chatHistory = chatHistory,
+            onStreamingUpdate = onStreamingUpdate
+        )
     }
 
     suspend fun askZdAssistant(

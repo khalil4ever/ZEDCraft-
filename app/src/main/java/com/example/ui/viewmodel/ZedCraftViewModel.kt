@@ -38,6 +38,8 @@ import com.example.data.remote.YtChannelDetail
 import com.example.data.remote.YtCommentItem
 import com.example.data.remote.YtVideoDetail
 import com.example.ui.screens.YouTubeOAuthHelper
+import com.example.util.ViewMilestoneAlert
+import com.example.util.ViewMilestoneNotifier
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -77,6 +79,7 @@ enum class ResearchSubTab(val label: String) {
 
 enum class DetailDestination(val title: String) {
     VideoAnalyzer("Video Deep Analyzer"),
+    WatchAndClip("Watch & Clip"),
     ChannelHealthAudit("Channel Health & Policy Audit"),
     RevenueAndSponsorCalculator("Revenue & Sponsor Deal Calculator"),
     LaunchChecklist("Pre-Publish & Growth Checklists"),
@@ -87,12 +90,18 @@ enum class DetailDestination(val title: String) {
 
 data class ZedCraftUiState(
     val isAppReadyForContent: Boolean = false,
+    val splashStage: Int = 1,
+    val showWhatsAppCommunityPrompt: Boolean = false,
+    val showAiTutorialPopup: Boolean = false,
     val selectedTab: PrimaryTab = PrimaryTab.Home,
     val selectedOptimizeSubTab: OptimizeSubTab = OptimizeSubTab.Title,
     val selectedResearchSubTab: ResearchSubTab = ResearchSubTab.Keywords,
     val activeDetailScreen: DetailDestination? = null,
+    val activeClipVideo: YtVideoDetail? = null,
     val isDarkTheme: Boolean = true,
     val showOnboardingSheet: Boolean = false,
+    val isMilestoneNotificationsEnabled: Boolean = true,
+    val latestMilestoneAlert: ViewMilestoneAlert? = null,
 
     // Connected Channel & Analytics State
     val isApiKeyConfigured: Boolean = false,
@@ -225,11 +234,12 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
             isDarkTheme = preferences.isDarkTheme(),
             isBackdropEnabled = preferences.isBackdropEnabled(),
             backdropIntensity = preferences.getBackdropIntensity(),
+            isMilestoneNotificationsEnabled = preferences.isMilestoneNotificationsEnabled(),
             isApiKeyConfigured = youTubeApi.isApiKeyConfigured(),
-            isAiKeyConfigured = aiService.hasValidDirectApiKey(),
+            isAiKeyConfigured = true, // Private built-in free AI works with zero user API key
             selectedAiModelId = preferences.getSelectedAiModelId(),
-            activeAiModelName = aiService.lastActiveModelUsed,
-            activeAiProviderLabel = aiService.activeProviderKind().displayName,
+            activeAiModelName = "ZD Assistant",
+            activeAiProviderLabel = "Private AI",
             hasCustomAiKey = preferences.getCustomAiApiKey().isNotBlank(),
             hasCustomYouTubeKey = preferences.getCustomYouTubeApiKey().isNotBlank()
         )
@@ -271,6 +281,10 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
     private fun initializeAppAndSplash() {
         viewModelScope.launch {
             val startTimeMs = System.currentTimeMillis()
+            val appContext = getApplication<Application>().applicationContext
+
+            // Prepare 500-view milestone notification channel early
+            runCatching { ViewMilestoneNotifier.ensureChannel(appContext) }
 
             // Clean up any old downloaded APKs after update
             runCatching { gitHubUpdateClient.cleanupOldApks() }
@@ -280,7 +294,6 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
             runCatching { seedWelcomeZdMessageIfEmpty() }
 
             // Attempt automatic OAuth session restore (capped at 1.8s during splash so it never blocks)
-            val appContext = getApplication<Application>().applicationContext
             val savedToken = YouTubeOAuthHelper.getSavedAccessToken(appContext)
             if (!savedToken.isNullOrBlank()) {
                 val refreshedToken = withTimeoutOrNull(1800L) {
@@ -294,14 +307,79 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
             // Trigger silent auto-update check on launch in background without blocking startup
             onAppForegrounded(isInitialOpen = true)
 
-            // Ensure the custom 3D splash screen stays visible for at least 2.3s for a smooth entrance
+            // Stage 1 (5.5s): Floating Abdi Osman & Khalil Creative glass spheres + glowing YouTube icon
             val elapsedMs = System.currentTimeMillis() - startTimeMs
-            val remainingMs = (2350L - elapsedMs).coerceAtLeast(0L)
-            if (remainingMs > 0L) {
-                delay(remainingMs)
+            val stage1RemainingMs = (5500L - elapsedMs).coerceAtLeast(0L)
+            if (stage1RemainingMs > 0L) {
+                delay(stage1RemainingMs)
             }
 
+            // Stage 2 (3.0s): Image 5 (CLQX) brand reveal + sleek loading bar
+            _uiState.update { it.copy(splashStage = 2) }
+            delay(3000L)
+
+            // Smooth opening into Main UI
             _uiState.update { it.copy(isAppReadyForContent = true) }
+
+            // Immediately show the "Let's YouTube" WhatsApp Community pop-up motion bar on every fresh app open
+            delay(450L)
+            _uiState.update { it.copy(showWhatsAppCommunityPrompt = true) }
+        }
+    }
+
+    fun dismissWhatsAppCommunityPrompt() {
+        val shouldShowFirstTimeTutorial = !preferences.hasSeenAiTutorial()
+        _uiState.update {
+            it.copy(
+                showWhatsAppCommunityPrompt = false,
+                showAiTutorialPopup = shouldShowFirstTimeTutorial
+            )
+        }
+    }
+
+    fun completeAiTutorial(openAiChat: Boolean = false) {
+        preferences.setHasSeenAiTutorial(true)
+        _uiState.update {
+            it.copy(
+                showAiTutorialPopup = false,
+                selectedTab = if (openAiChat) PrimaryTab.Zd else it.selectedTab,
+                activeDetailScreen = if (openAiChat) null else it.activeDetailScreen
+            )
+        }
+    }
+
+    fun openWatchAndClip(video: YtVideoDetail? = null) {
+        val resolved = video ?: _uiState.value.selectedTargetVideo ?: _uiState.value.activeChannelVideos.firstOrNull()
+        _uiState.update {
+            it.copy(
+                activeClipVideo = resolved,
+                activeDetailScreen = DetailDestination.WatchAndClip
+            )
+        }
+    }
+
+    fun toggleMilestoneNotifications(enabled: Boolean) {
+        preferences.setMilestoneNotificationsEnabled(enabled)
+        _uiState.update { it.copy(isMilestoneNotificationsEnabled = enabled) }
+    }
+
+    fun dismissMilestoneBanner() {
+        _uiState.update { it.copy(latestMilestoneAlert = null) }
+    }
+
+    fun triggerTestMilestoneAlert() {
+        val ctx = getApplication<Application>().applicationContext
+        val sampleTitle = _uiState.value.activeChannelVideos.firstOrNull()?.title ?: "Your Latest YouTube Video"
+        ViewMilestoneNotifier.sendTestMilestoneNotification(ctx, sampleTitle)
+        _uiState.update {
+            it.copy(
+                latestMilestoneAlert = ViewMilestoneAlert(
+                    videoId = "test_milestone_1k",
+                    videoTitle = sampleTitle,
+                    milestoneViews = 1_000L,
+                    currentViews = 1_004L
+                )
+            )
         }
     }
 
@@ -569,11 +647,21 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
         val currentTargetId = _uiState.value.selectedTargetVideo?.videoId
         val selectedVideo = videos.firstOrNull { it.videoId == currentTargetId } ?: videos.firstOrNull()
 
+        // Check & fire 500-view milestone notifications (500, 1K, 1.5K, 2K, ...)
+        val milestoneAlerts = runCatching {
+            ViewMilestoneNotifier.checkAndNotifyMilestones(
+                context = getApplication<Application>().applicationContext,
+                prefs = preferences,
+                videos = videos
+            )
+        }.getOrDefault(emptyList())
+
         _uiState.update { state ->
             state.copy(
                 activeChannel = channel,
                 activeChannelVideos = videos,
                 selectedTargetVideo = selectedVideo,
+                latestMilestoneAlert = milestoneAlerts.firstOrNull() ?: state.latestMilestoneAlert,
                 optimizeTopicInput = if (state.optimizeTopicInput.isBlank() && selectedVideo != null) {
                     selectedVideo.title
                 } else {

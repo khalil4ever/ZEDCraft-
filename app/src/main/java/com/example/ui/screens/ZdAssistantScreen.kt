@@ -219,20 +219,12 @@ fun ZdAssistantContent(
                         .size(7.dp)
                         .clip(CircleShape)
                         .background(
-                            when {
-                                uiState.isZdThinking -> colors.accentPrimary
-                                uiState.isAiKeyConfigured -> colors.success
-                                else -> colors.warning
-                            }
+                            if (uiState.isZdThinking) colors.accentPrimary else colors.success
                         )
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = when {
-                        uiState.isZdThinking -> "Thinking…"
-                        !uiState.isAiKeyConfigured && onSaveAiApiKey != null -> "Setup free AI key"
-                        else -> uiState.activeAiModelName
-                    },
+                    text = if (uiState.isZdThinking) "ZD is thinking…" else "ZD Assistant · Ready",
                     style = MaterialTheme.typography.labelMedium,
                     color = colors.textSecondary,
                     maxLines = 1,
@@ -255,26 +247,6 @@ fun ZdAssistantContent(
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 )
 
-                if (onSaveAiApiKey != null) {
-                    Text(
-                        text = if (showAiEngineSetup) "Done" else if (uiState.isAiKeyConfigured) "Model" else "Setup AI",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (uiState.isAiKeyConfigured) colors.textPrimary else colors.accentPrimary,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(colors.card)
-                            .border(
-                                1.dp,
-                                if (uiState.isAiKeyConfigured) colors.border else colors.accentPrimary.copy(alpha = 0.6f),
-                                RoundedCornerShape(50)
-                            )
-                            .clickable { showAiEngineSetup = !showAiEngineSetup }
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
-                            .testTag("zd_ai_engine_toggle_pill")
-                    )
-                }
-
                 IconButton(
                     onClick = onClearChat,
                     modifier = Modifier
@@ -286,28 +258,6 @@ fun ZdAssistantContent(
                         contentDescription = "Reset Conversation",
                         tint = colors.textMuted,
                         modifier = Modifier.size(18.dp)
-                    )
-                }
-            }
-        }
-
-        // Collapsible 2026 Free AI Engine Drawer (hidden unless tapped or key missing)
-        if (onSaveAiApiKey != null) {
-            AnimatedVisibility(visible = showAiEngineSetup) {
-                Box(modifier = Modifier.padding(horizontal = ZedLayout.ScreenHorizontal, vertical = 8.dp)) {
-                    ZedAiEngineSetupCard(
-                        isAiKeyConfigured = uiState.isAiKeyConfigured,
-                        hasCustomAiKey = uiState.hasCustomAiKey,
-                        selectedModelId = uiState.selectedAiModelId,
-                        activeModelName = uiState.activeAiModelName,
-                        activeProviderLabel = uiState.activeAiProviderLabel,
-                        isTestingConnection = uiState.isTestingAiConnection,
-                        connectionTestResult = uiState.aiConnectionTestResult,
-                        onSelectModel = { onSelectAiModel?.invoke(it) },
-                        onSaveApiKey = { key -> onSaveAiApiKey.invoke(key) },
-                        onClearCustomKey = { onClearAiApiKey?.invoke() },
-                        onTestConnection = { onTestAiConnection?.invoke() },
-                        compactHeader = true
                     )
                 }
             }

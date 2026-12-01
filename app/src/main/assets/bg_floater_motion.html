@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+    canvas { width: 100%; height: 100%; display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="bgFloatCanvas"></canvas>
+  <script>
+    const canvas = document.getElementById('bgFloatCanvas');
+    const ctx = canvas.getContext('2d');
+    const sprite = new Image();
+    sprite.src = 'bg_floater.png';
+
+    const items = Array.from({ length: 10 }, (_, i) => ({
+      x: (i * 0.11 + 0.05) % 0.94,
+      y: (i * 0.17 + 0.08) % 1.0,
+      size: 18 + (i % 3) * 6,
+      speedY: 0.012 + (i % 4) * 0.004,
+      driftX: (i % 2 === 0 ? 1 : -1) * (8 + (i % 3) * 4),
+      phase: i * 1.13,
+      alpha: 0.09 + (i % 3) * 0.03
+    }));
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let last = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      if (sprite.complete && sprite.naturalWidth > 0) {
+        const sec = now / 1000;
+        for (const p of items) {
+          p.y -= p.speedY * dt;
+          if (p.y < -0.08) p.y = 1.08;
+          const px = p.x * w + Math.sin(sec * 0.65 + p.phase) * p.driftX;
+          const py = p.y * h;
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.translate(px, py);
+          ctx.rotate(Math.sin(sec * 0.4 + p.phase) * 0.25);
+          ctx.drawImage(sprite, -p.size / 2, -p.size / 2, p.size, p.size);
+          ctx.restore();
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

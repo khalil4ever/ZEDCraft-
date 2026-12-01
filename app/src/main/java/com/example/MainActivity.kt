@@ -1,12 +1,31 @@
 package com.example
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import com.example.ui.components.ZedToast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.AutoFixHigh
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
+import androidx.core.content.ContextCompat
+import com.example.ui.components.AiInteractiveTutorialModal
+import com.example.ui.components.CuteAiMascotMotionOrb
+import com.example.ui.components.MilestoneCelebrationBanner
+import com.example.ui.components.WHATSAPP_LETS_YOUTUBE_URL
+import com.example.ui.components.WhatsAppCommunityMotionBar
+import com.example.ui.components.ZedToast
+import com.example.ui.screens.WatchAndClipScreen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -184,13 +203,17 @@ class MainActivity : ComponentActivity() {
             val uiState by zedViewModel.uiState.collectAsState()
 
             ZEDCraftTheme(darkTheme = uiState.isDarkTheme) {
-                Crossfade(
+                AnimatedContent(
                     targetState = uiState.isAppReadyForContent,
-                    animationSpec = tween(durationMillis = 420),
+                    transitionSpec = {
+                        (fadeIn(animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.96f, animationSpec = tween(durationMillis = 560, easing = FastOutSlowInEasing))) togetherWith
+                            fadeOut(animationSpec = tween(durationMillis = 360))
+                    },
                     label = "splash_to_app_transition"
                 ) { isReady ->
                     if (!isReady) {
-                        ZedCraftSplashLoadingScreen()
+                        ZedCraftSplashLoadingScreen(splashStage = uiState.splashStage)
                     } else {
                         ZedCraftAppShell(
                             uiState = uiState,
@@ -239,6 +262,25 @@ fun ZedCraftAppShell(
     val safeTopInset = rememberSafeTopInset()
     val safeBottomInset = rememberSafeBottomInset()
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+
+    // Request Android 13+ notification permission so 500-view milestone alerts deliver natively
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { /* Permission handled gracefully */ }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                runCatching {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        }
+    }
 
     // Helper to trigger APK installation or request unknown app sources permission
     val triggerInstallApk: (File) -> Unit = { apkFile ->
@@ -435,6 +477,10 @@ fun ZedCraftAppShell(
                                         uiState = uiState,
                                         viewModel = viewModel
                                     )
+                                    DetailDestination.WatchAndClip -> WatchAndClipScreen(
+                                        uiState = uiState,
+                                        viewModel = viewModel
+                                    )
                                     DetailDestination.ChannelHealthAudit -> ChannelHealthAuditScreen(
                                         uiState = uiState
                                     )
@@ -498,6 +544,40 @@ fun ZedCraftAppShell(
                 }
             }
         }
+    }
+
+    // Top-aligned animated WhatsApp Community Pop-Up Motion Bar ("Let's YouTube" on every fresh open)
+    WhatsAppCommunityMotionBar(
+        visible = uiState.showWhatsAppCommunityPrompt,
+        onJoinNow = {
+            viewModel.dismissWhatsAppCommunityPrompt()
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(WHATSAPP_LETS_YOUTUBE_URL)))
+            }.onFailure {
+                ZedToast.makeText(context, "Could not open WhatsApp invite link", ZedToast.LENGTH_SHORT).show()
+            }
+        },
+        onJoinLater = { viewModel.dismissWhatsAppCommunityPrompt() },
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = safeTopInset + 10.dp)
+    )
+
+    // Top-aligned 500-view Milestone Celebration Banner (when no WhatsApp bar is open)
+    MilestoneCelebrationBanner(
+        alert = if (uiState.showWhatsAppCommunityPrompt) null else uiState.latestMilestoneAlert,
+        onDismiss = { viewModel.dismissMilestoneBanner() },
+        modifier = Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = safeTopInset + 10.dp)
+    )
+
+    // One-time Interactive AI Tutorial Modal (runs ONCE on first launch right AFTER WhatsApp pop-up)
+    if (uiState.showAiTutorialPopup) {
+        AiInteractiveTutorialModal(
+            onFinishOrSkip = { viewModel.completeAiTutorial(openAiChat = false) },
+            onTryAiChatNow = { viewModel.completeAiTutorial(openAiChat = true) }
+        )
     }
 
     // Sonner-style floating toast stack (sits above the floating dock)
@@ -745,39 +825,13 @@ private fun ZedCraftBottomNavigationBar(
             }
         }
 
-        // Right: Detached floating ZD AI Orb
-        Surface(
-            modifier = Modifier
-                .size(58.dp)
-                .shadow(
-                    elevation = if (isZdSelected) 22.dp else 14.dp,
-                    shape = CircleShape,
-                    ambientColor = colors.accentPrimary.copy(alpha = 0.5f),
-                    spotColor = colors.accentPrimary.copy(alpha = 0.6f)
-                )
-                .clip(CircleShape)
-                .selectable(
-                    selected = isZdSelected,
-                    role = Role.Tab,
-                    onClick = { onSelectTab(PrimaryTab.Zd) }
-                )
-                .testTag("bottom_tab_zd"),
-            shape = CircleShape,
-            color = if (isZdSelected) colors.accentPrimary else colors.dock,
-            border = BorderStroke(
-                width = if (isZdSelected) 0.dp else 1.2.dp,
-                color = if (isZdSelected) Color.Transparent else colors.accentPrimary.copy(alpha = 0.65f)
-            )
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = PrimaryTab.Zd.toIcon(),
-                    contentDescription = PrimaryTab.Zd.label,
-                    tint = if (isZdSelected) colors.onAccentPrimary else colors.accentPrimary,
-                    modifier = Modifier.size(23.dp)
-                )
-            }
-        }
+        // Right: Cute Floating Image 3 Motion AI Mascot Orb (tapping opens AI Chat directly)
+        CuteAiMascotMotionOrb(
+            size = 54.dp,
+            selected = isZdSelected,
+            onClick = { onSelectTab(PrimaryTab.Zd) },
+            modifier = Modifier.testTag("bottom_tab_zd")
+        )
     }
 }
 
@@ -839,11 +893,11 @@ private fun ZedCraftNavigationRail(
 }
 
 private fun PrimaryTab.toIcon(): ImageVector = when (this) {
-    PrimaryTab.Home -> Icons.Default.Home
-    PrimaryTab.Optimize -> Icons.Default.Tune
-    PrimaryTab.Research -> Icons.Default.Explore
-    PrimaryTab.Zd -> Icons.Default.AutoAwesome
-    PrimaryTab.Profile -> Icons.Default.Person
+    PrimaryTab.Home -> Icons.Rounded.Home
+    PrimaryTab.Optimize -> Icons.Rounded.AutoFixHigh
+    PrimaryTab.Research -> Icons.Rounded.Explore
+    PrimaryTab.Zd -> Icons.Rounded.AutoAwesome
+    PrimaryTab.Profile -> Icons.Rounded.Person
 }
 
 @Composable

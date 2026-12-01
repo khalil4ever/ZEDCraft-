@@ -1,5 +1,18 @@
 # ZEDCraft Changelog
 
+## [2.3.0] - 2026-12-01
+### 2-Stage Motion Splash, CLQX App Icon, Floating AI Mascot, WhatsApp & Tutorial Popups, Watch & Clip Studio, Private Keyless AI & 500-View Alerts
+- **Two-Stage Animated Splash Screen (`SplashLoadingScreen.kt`)**:
+  - **Stage 1 (5.5s)**: Preserves the glowing 3D YouTube play button & rainbow spinner while adding slowly floating glass-sphere motion portraits for **Abdi Osman** and **Khalil Creative** with attached floating frosted name tags.
+  - **Stage 2 (3.0s)**: Smooth crossfade to the **CLQX** brand reveal with a sleek violet-pink progress bar directly underneath before opening smoothly into the Main UI.
+- **New Optimized CLQX App Launcher Icon**: Replaced adaptive foreground (`drawable-xxxhdpi/ic_launcher_clqx_fg.png`), obsidian background, and all `mipmap-mdpi..xxxhdpi` regular & round icons with the optimized CLQX artwork.
+- **WhatsApp Community Motion Bar ("Let's YouTube")**: Pops up on every fresh app open right after entering the Main UI with **Join Now** (`https://chat.whatsapp.com/IE0CJZodDbzEhG2ghplsm8?s=cl&p=a&iam=2`) and **Join Later** actions.
+- **First-Time Interactive AI Tutorial & Cute Floating Motion Mascot (`ZedMotionOverlays.kt`)**: Shows once on first launch right after the WhatsApp pop-up with easy **Skip / Cancel** and interactive walkthrough steps; features the cute animated violet orb mascot (`CuteAiMascotMotionOrb`) that smoothly shrinks into the floating AI chat button in the bottom bar.
+- **Subtle Floating Background Emblems (`ZedCyberVisuals.kt`)**: Added tiny, low-opacity slowly drifting & gently rotating background emblems (`img_bg_floater.png` + HTML5 motion assets) that add ambient motion without distracting from content.
+- **Watch & Clip Studio (`WatchAndClipScreen.kt` + `assets/youtube_clip_player.html`)**: Embedded HTML5 YouTube IFrame Player with interactive clip trimmer (`Start`/`End` markers, `15s`/`30s`/`60s` presets, live loop preview, timestamped clip link copy, Share, Open on YouTube, and Save to Vault).
+- **Private Keyless Free AI (`ZedCraftAiService.kt`, `ZdAssistantScreen.kt`, `ProfileAndDetailsScreen.kt`)**: Added keyless free cloud AI fallback so ZD Chat & all AI tools work out-of-the-box with zero user API key required, and removed all visible model names, provider labels, and API key setup controls from the UI.
+- **500-View Milestone Notifications (`ViewMilestoneNotifier.kt`)**: Fires Android system notifications & in-app celebration banners every time any channel video crosses a 500-view milestone (`500`, `1K`, `1.5K`, `2K+`), with an Android 13+ permission flow and a Profile toggle + 1-tap test alert.
+
 ## [2.2.0] - 2026-12-01
 ### Structural Layout Redesign — Minimal Editorial Studio & Split Spatial Navigation
 - **Unified Minimal Layout System (`ZedLayoutSystem.kt`)**: Standardized every screen on one spacing grid (`20.dp` horizontal margins, `24.dp` section gaps), one hairline-bordered card style (`ZedCleanCard`), one primary capsule CTA (`ZedPrimaryPill`), one underlined editorial tab bar (`ZedEditorialTabBar`), and one hairline-divided grouped list pattern (`ZedGroupedListCard` / `ZedGroupedListRow`).

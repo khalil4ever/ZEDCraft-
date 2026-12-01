@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.HealthAndSafety
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.PlayCircleFilled
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -144,6 +145,15 @@ fun HomeScreen(
                 )
                 Spacer(modifier = Modifier.height(16.dp))
                 ZedGroupedListCard {
+                    ZedGroupedListRow(
+                        title = "Watch & Clip Video",
+                        subtitle = "Play in-app, trim 15s–60s clips & share",
+                        icon = Icons.Default.PlayArrow,
+                        onClick = {
+                            actionSheetVideo = null
+                            viewModel.openWatchAndClip(sheetVideo)
+                        }
+                    )
                     ZedGroupedListRow(
                         title = "Optimize Title",
                         subtitle = "Score, rewrite & publish live",
@@ -385,6 +395,14 @@ fun HomeScreen(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 ZedMinimalSectionTitle(title = "Quick Actions")
                 ZedGroupedListCard {
+                    ZedGroupedListRow(
+                        title = "Watch & Clip YouTube Videos",
+                        subtitle = "Play videos in-app, trim 15s–60s clips & share",
+                        icon = Icons.Default.PlayArrow,
+                        showDivider = true,
+                        onClick = { viewModel.openWatchAndClip() }
+                    )
+
                     ZedGroupedListRow(
                         title = "Audit any YouTube video",
                         subtitle = "Paste a video link or ID for instant SEO score",

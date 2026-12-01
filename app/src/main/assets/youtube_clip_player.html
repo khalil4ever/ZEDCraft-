@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #060508;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #player-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #player {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    #loop-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(244, 31, 78, 0.9);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      display: none;
+      pointer-events: none;
+      backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body>
+  <div id="player-wrap">
+    <div id="player"></div>
+    <div id="loop-badge">CLIP LOOP</div>
+  </div>
+  <script>
+    var player = null;
+    var currentVideoId = "";
+    var clipStart = 0;
+    var clipEnd = 30;
+    var loopActive = false;
+    var pollTimer = null;
+
+    var tag = document.createElement('script');
+    tag.src = "https://www.youtube.com/iframe_api";
+    var firstScriptTag = document.getElementsByTagName('script')[0];
+    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+    function onYouTubeIframeAPIReady() {
+      var params = new URLSearchParams(window.location.search);
+      currentVideoId = params.get("v") || "";
+      if (!currentVideoId) return;
+      createPlayer(currentVideoId);
+    }
+
+    function createPlayer(videoId) {
+      currentVideoId = videoId;
+      if (player && typeof player.loadVideoById === "function") {
+        player.loadVideoById({ videoId: videoId, startSeconds: 0 });
+        return;
+      }
+      player = new YT.Player('player', {
+        width: '100%',
+        height: '100%',
+        videoId: videoId,
+        playerVars: {
+          playsinline: 1,
+          rel: 0,
+          modestbranding: 1,
+          enablejsapi: 1,
+          origin: 'https://www.youtube.com'
+        },
+        events: {
+          onReady: function () {
+            startPolling();
+            if (window.AndroidClipBridge && window.AndroidClipBridge.onPlayerReady) {
+              var dur = Math.floor(player.getDuration() || 0);
+              window.AndroidClipBridge.onPlayerReady(dur);
+            }
+          },
+          onStateChange: function () {
+            if (window.AndroidClipBridge && window.AndroidClipBridge.onDurationKnown) {
+              var dur = Math.floor(player.getDuration() || 0);
+              if (dur > 0) window.AndroidClipBridge.onDurationKnown(dur);
+            }
+          }
+        }
+      });
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(function () {
+        if (!player || typeof player.getCurrentTime !== "function") return;
+        var t = player.getCurrentTime() || 0;
+        var dur = player.getDuration() || 0;
+        if (loopActive && clipEnd > clipStart && t >= clipEnd) {
+          player.seekTo(clipStart, true);
+        }
+        if (window.AndroidClipBridge && window.AndroidClipBridge.onTimeUpdate) {
+          window.AndroidClipBridge.onTimeUpdate(Math.floor(t), Math.floor(dur));
+        }
+      }, 350);
+    }
+
+    window.loadYouTubeVideo = function (videoId) {
+      if (!videoId) return;
+      loopActive = false;
+      document.getElementById('loop-badge').style.display = 'none';
+      if (typeof YT !== "undefined" && YT.Player) {
+        createPlayer(videoId);
+      } else {
+        currentVideoId = videoId;
+      }
+    };
+
+    window.previewClipLoop = function (startSec, endSec) {
+      clipStart = Math.max(0, Number(startSec) || 0);
+      clipEnd = Math.max(clipStart + 1, Number(endSec) || clipStart + 15);
+      loopActive = true;
+      document.getElementById('loop-badge').style.display = 'block';
+      if (player && typeof player.seekTo === "function") {
+        player.seekTo(clipStart, true);
+        player.playVideo();
+      }
+    };
+
+    window.stopClipLoop = function () {
+      loopActive = false;
+      document.getElementById('loop-badge').style.display = 'none';
+    };
+
+    window.seekVideoTo = function (sec) {
+      if (player && typeof player.seekTo === "function") {
+        player.seekTo(Math.max(0, Number(sec) || 0), true);
+      }
+    };
+  </script>
+</body>
+</html>

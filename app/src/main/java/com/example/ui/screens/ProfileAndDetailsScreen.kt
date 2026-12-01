@@ -305,6 +305,12 @@ fun ProfileScreen(
                 ZedMinimalSectionTitle(title = "Studio Tools")
                 ZedGroupedListCard {
                     ZedGroupedListRow(
+                        title = "Watch & Clip Studio",
+                        subtitle = "Watch YouTube videos, trim clips & share",
+                        icon = Icons.Default.PlayArrow,
+                        onClick = { viewModel.openWatchAndClip() }
+                    )
+                    ZedGroupedListRow(
                         title = "Channel Health & Policy",
                         subtitle = "Health score, schedule & YPP compliance",
                         icon = Icons.Default.HealthAndSafety,
@@ -325,7 +331,7 @@ fun ProfileScreen(
                     )
                     ZedGroupedListRow(
                         title = "Saved Ideas Vault",
-                        subtitle = "Saved titles, scripts, hooks & packs",
+                        subtitle = "Saved titles, scripts, clips & packs",
                         icon = Icons.Default.Bookmark,
                         trailingText = "$savedIdeasCount",
                         showDivider = false,
@@ -335,40 +341,52 @@ fun ProfileScreen(
             }
         }
 
-        // 3. AI & Updates (progressive disclosure — expands cleanly on tap)
+        // 3. Notifications & App Updates (progressive disclosure — AI details kept strictly private)
         item {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ZedMinimalSectionTitle(title = "AI & Updates")
+                ZedMinimalSectionTitle(title = "Alerts & Updates")
                 ZedGroupedListCard {
-                    ZedGroupedListRow(
-                        title = "2026 Free AI Engine",
-                        subtitle = uiState.activeAiModelName,
-                        icon = Icons.Default.AutoAwesome,
-                        trailingText = if (uiState.isAiKeyConfigured) "Active" else "Setup",
-                        trailingColor = if (uiState.isAiKeyConfigured) colors.success else colors.accentPrimary,
-                        onClick = { showAiEnginePanel = !showAiEnginePanel }
-                    )
-                    AnimatedVisibility(visible = showAiEnginePanel) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 12.dp)
-                        ) {
-                            ZedAiEngineSetupCard(
-                                isAiKeyConfigured = uiState.isAiKeyConfigured,
-                                hasCustomAiKey = uiState.hasCustomAiKey,
-                                selectedModelId = uiState.selectedAiModelId,
-                                activeModelName = uiState.activeAiModelName,
-                                activeProviderLabel = uiState.activeAiProviderLabel,
-                                isTestingConnection = uiState.isTestingAiConnection,
-                                connectionTestResult = uiState.aiConnectionTestResult,
-                                onSelectModel = { viewModel.selectAiModel(it) },
-                                onSaveApiKey = { viewModel.saveCustomAiApiKey(it) },
-                                onClearCustomKey = { viewModel.clearCustomAiApiKey() },
-                                onTestConnection = { viewModel.testAiConnection() }
+                    // 500-View Milestone Notifications Toggle + Tap to Test Alert
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                viewModel.triggerTestMilestoneAlert()
+                                ZedToast.makeText(context, "Sent sample 1K-view milestone alert!", ZedToast.LENGTH_SHORT).show()
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "500-View Milestone Alerts",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "Notify every 500 views (500, 1K, 1.5K…) · Tap to test",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textMuted
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = uiState.isMilestoneNotificationsEnabled,
+                            onCheckedChange = { viewModel.toggleMilestoneNotifications(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onAccentPrimary,
+                                checkedTrackColor = colors.accentPrimary
+                            )
+                        )
                     }
+
+                    HorizontalDivider(
+                        color = colors.border.copy(alpha = 0.6f),
+                        thickness = 0.8.dp,
+                        modifier = Modifier.padding(start = 16.dp)
+                    )
 
                     val rel = uiState.githubReleaseInfo
                     val updateTrailing = when {
@@ -411,7 +429,7 @@ fun ProfileScreen(
                                     )
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        text = "Checking GitHub releases…",
+                                        text = "Checking for updates…",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = colors.textSecondary
                                     )

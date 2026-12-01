@@ -246,6 +246,103 @@ fun ZedCyberThemeBackdrop(
                 )
             }
         }
+
+        // Tiny slowly floating Image 4 emblems (subtle, atmospheric, never distracting)
+        if (enabled) {
+            TinyFloatingImage4Layer(
+                intensity = intensity,
+                isDark = colors.isDark,
+                reducedMotion = reducedMotion,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
+}
+
+private data class FloatingEmblemSpec(
+    val xFraction: Float,
+    val startYFraction: Float,
+    val sizeDp: Float,
+    val speedMultiplier: Float,
+    val swayAmplitudePx: Float,
+    val phaseOffset: Float,
+    val alphaFactor: Float
+)
+
+@Composable
+private fun TinyFloatingImage4Layer(
+    intensity: Int,
+    isDark: Boolean,
+    reducedMotion: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val specs = remember {
+        listOf(
+            FloatingEmblemSpec(0.08f, 0.14f, 20f, 0.72f, 10f, 0.2f, 0.85f),
+            FloatingEmblemSpec(0.84f, 0.22f, 24f, 0.58f, 12f, 1.3f, 0.90f),
+            FloatingEmblemSpec(0.24f, 0.42f, 18f, 0.80f, 9f, 2.5f, 0.75f),
+            FloatingEmblemSpec(0.76f, 0.56f, 22f, 0.64f, 11f, 3.7f, 0.85f),
+            FloatingEmblemSpec(0.12f, 0.78f, 26f, 0.54f, 13f, 4.9f, 0.80f),
+            FloatingEmblemSpec(0.56f, 0.30f, 17f, 0.86f, 8f, 1.9f, 0.70f),
+            FloatingEmblemSpec(0.90f, 0.82f, 19f, 0.68f, 10f, 5.4f, 0.85f),
+            FloatingEmblemSpec(0.40f, 0.88f, 21f, 0.60f, 11f, 0.8f, 0.78f)
+        )
+    }
+
+    val cycle = if (!reducedMotion) {
+        val infinite = rememberInfiniteTransition(label = "bg_image4_floaters")
+        val v by infinite.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 26_000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "bg_image4_cycle"
+        )
+        v
+    } else {
+        0f
+    }
+
+    val baseAlpha = when {
+        !isDark -> when (intensity) {
+            2 -> 0.14f
+            1 -> 0.10f
+            else -> 0.07f
+        }
+        else -> when (intensity) {
+            2 -> 0.22f
+            1 -> 0.16f
+            else -> 0.12f
+        }
+    }
+
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier = modifier) {
+        val maxW = maxWidth
+        val maxH = maxHeight
+        val painter = painterResource(id = R.drawable.img_bg_floater)
+        specs.forEach { spec ->
+            // Wrap vertically from bottom to top smoothly
+            val progressY = ((spec.startYFraction - cycle * spec.speedMultiplier) % 1.12f + 1.12f) % 1.12f - 0.06f
+            val angleRad = (cycle * 2.0 * Math.PI + spec.phaseOffset).toFloat()
+            val posX = maxW * spec.xFraction
+            val posY = maxH * progressY
+
+            Image(
+                painter = painter,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .size(spec.sizeDp.dp)
+                    .graphicsLayer {
+                        translationX = posX.toPx() + sin(angleRad) * spec.swayAmplitudePx
+                        translationY = posY.toPx()
+                        rotationZ = cos(angleRad * 0.7f) * 14f
+                        alpha = (baseAlpha * spec.alphaFactor).coerceIn(0.05f, 0.26f)
+                    }
+            )
+        }
     }
 }
 
