@@ -59,19 +59,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.remote.ChannelHealthReport
 import com.example.data.remote.YouTubeApiClient
 import com.example.data.remote.YtAnalyticsSummary
 import com.example.data.remote.YtChannelDetail
 import com.example.data.remote.YtVideoDetail
+import com.example.ui.components.AnimatedScoreRing
 import com.example.ui.components.ShimmerCardPlaceholder
+import com.example.ui.components.SubScoreBar
 import com.example.ui.components.ZedChartBar
 import com.example.ui.components.ZedCleanCard
 import com.example.ui.components.ZedGroupedListCard
@@ -81,7 +85,10 @@ import com.example.ui.components.ZedIconButton as IconButton
 import com.example.ui.components.ZedLayout
 import com.example.ui.components.ZedMinimalSectionTitle
 import com.example.ui.components.ZedPrimaryPill
+import com.example.ui.components.ZedSparklineChart
 import com.example.ui.components.scoreColor
+import com.example.ui.components.zedBorderBeam
+import com.example.ui.components.zedSpotlight
 import com.example.ui.theme.ZedNumericStyle
 import com.example.ui.theme.ZedTheme
 import com.example.ui.viewmodel.DetailDestination
@@ -89,6 +96,7 @@ import com.example.ui.viewmodel.OptimizeSubTab
 import com.example.ui.viewmodel.PrimaryTab
 import com.example.ui.viewmodel.ZedCraftUiState
 import com.example.ui.viewmodel.ZedCraftViewModel
+import com.example.util.ViewMilestoneNotifier
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -307,8 +315,9 @@ fun HomeScreen(
         // ZONE 1: Editorial Channel Header OR Minimalist Connect Canvas
         item {
             if (uiState.activeChannel != null) {
-                MinimalChannelOverview(
+                ProChannelTelemetryDeck(
                     channel = uiState.activeChannel,
+                    videos = uiState.activeChannelVideos,
                     health = uiState.channelHealthReport,
                     isLoading = uiState.isLoadingChannel,
                     onRefresh = { viewModel.refreshActiveChannel() },
@@ -501,106 +510,403 @@ fun HomeScreen(
 }
 
 @Composable
-private fun MinimalChannelOverview(
+private fun ProChannelTelemetryDeck(
     channel: YtChannelDetail,
+    videos: List<YtVideoDetail>,
     health: ChannelHealthReport?,
     isLoading: Boolean,
     onRefresh: () -> Unit,
     onOpenHealth: () -> Unit
 ) {
     val colors = ZedTheme.colors
+    val cardShape = RoundedCornerShape(22.dp)
+    val sparklineValues = remember(videos) {
+        videos.take(10).reversed().map { it.viewCount.toFloat().coerceAtLeast(1f) }
+    }
+    val latestVideo = videos.firstOrNull()
+    val nextMilestoneProgress = remember(latestVideo) {
+        if (latestVideo == null) null else {
+            val step = ViewMilestoneNotifier.MILESTONE_STEP
+            val nextTarget = ((latestVideo.viewCount / step) + 1L) * step
+            val intoStep = (latestVideo.viewCount % step).toFloat() / step.toFloat()
+            Triple(latestVideo.title, nextTarget, intoStep.coerceIn(0.05f, 1f))
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+        // 1. Flagship Studio Channel Hero Card (Border Beam + Radial Spotlight + Live Sparkline)
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .zedBorderBeam(shape = cardShape, width = 1.4.dp, durationMs = 5200),
+            shape = cardShape,
+            color = colors.card,
+            border = BorderStroke(1.dp, colors.borderStrong.copy(alpha = 0.72f))
         ) {
-            AsyncImage(
-                model = channel.thumbnailUrl,
-                contentDescription = channel.title,
-                contentScale = ContentScale.Crop,
+            Column(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .border(1.dp, colors.borderStrong, CircleShape)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = channel.title,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    .fillMaxWidth()
+                    .zedSpotlight(
+                        color = colors.accentPrimary,
+                        radiusFraction = 0.92f,
+                        alpha = if (colors.isDark) 0.14f else 0.08f
                     )
-                    if (channel.isOAuthMine) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.Default.CheckCircle,
-                            contentDescription = "Connected",
-                            tint = colors.success,
-                            modifier = Modifier.size(16.dp)
+                    .padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                // Channel Avatar with glowing studio ring + Handle + Refresh
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(colors.accentPrimary, colors.accentSecondary)
+                                )
+                            )
+                            .padding(2.dp)
+                    ) {
+                        AsyncImage(
+                            model = channel.thumbnailUrl,
+                            contentDescription = channel.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(colors.elevated)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = channel.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (channel.isOAuthMine) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.Default.CheckCircle,
+                                    contentDescription = "Connected",
+                                    tint = colors.success,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (channel.isOAuthMine) colors.success else colors.accentPrimary)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "${channel.handle} · ${YouTubeApiClient.formatCompact(channel.videoCount)} videos",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = onRefresh,
+                        enabled = !isLoading,
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(CircleShape)
+                            .background(colors.elevated)
+                            .border(1.dp, colors.border, CircleShape)
+                            .testTag("refresh_channel_button")
+                    ) {
+                        if (isLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = colors.accentPrimary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Refresh Channel",
+                                tint = colors.textPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Pro Dual-Tile Subscribers & Total Views Telemetry Row
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    ProStatTile(
+                        eyebrow = "SUBSCRIBERS",
+                        value = YouTubeApiClient.formatCompact(channel.subscriberCount),
+                        caption = if (channel.isOAuthMine) "Live Studio" else "Public Sync",
+                        accent = colors.accentPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    ProStatTile(
+                        eyebrow = "TOTAL VIEWS",
+                        value = YouTubeApiClient.formatCompact(channel.viewCount),
+                        caption = if (videos.isNotEmpty()) {
+                            val avg = videos.map { it.viewCount }.average().toLong()
+                            "Avg ${YouTubeApiClient.formatCompact(avg)}/vid"
+                        } else {
+                            "Channel lifetime"
+                        },
+                        accent = colors.success,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                // Live GPU Canvas Upload View Velocity Sparkline
+                if (sparklineValues.size >= 2) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "UPLOAD VELOCITY",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textMuted,
+                                letterSpacing = 0.8.sp
+                            )
+                            Text(
+                                text = "Last ${sparklineValues.size} uploads",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.accentPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                        ZedSparklineChart(
+                            values = sparklineValues,
+                            lineColor = colors.accentPrimary,
+                            fillAlpha = 0.24f,
+                            strokeWidth = 2.4.dp,
+                            showGrid = true,
+                            showEndDot = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(68.dp)
                         )
                     }
                 }
-                Text(
-                    text = channel.handle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textMuted,
-                    maxLines = 1
-                )
-            }
-            IconButton(
-                onClick = onRefresh,
-                enabled = !isLoading,
-                modifier = Modifier
-                    .size(36.dp)
-                    .testTag("refresh_channel_button")
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(16.dp),
-                        strokeWidth = 2.dp,
-                        color = colors.accentPrimary
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.Refresh,
-                        contentDescription = "Refresh Channel",
-                        tint = colors.textSecondary,
-                        modifier = Modifier.size(19.dp)
-                    )
+
+                // Next 500-View Milestone Progress Strip
+                if (nextMilestoneProgress != null) {
+                    val (vidTitle, nextTarget, fraction) = nextMilestoneProgress
+                    val targetLabel = ViewMilestoneNotifier.formatMilestoneLabel(nextTarget)
+                    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Next alert: $targetLabel views",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textSecondary
+                            )
+                            Text(
+                                text = "${(fraction * 100).toInt()}%",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.accentPrimary
+                            )
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(colors.elevated)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fraction)
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(colors.accentPrimary, colors.accentSecondary)
+                                        )
+                                    )
+                            )
+                        }
+                        Text(
+                            text = vidTitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }
 
-        // Clean single typographic metric strip — no boxed KPI cages
-        ZedCleanCard(onClick = onOpenHealth) {
-            Row(
+        // 2. Pro Interactive Channel Health Gauge Card (Animated Radial Ring + Live Sub-Meters)
+        if (health != null) {
+            val gradeLabel = when {
+                health.overallHealthScore >= 90 -> "A+ Elite"
+                health.overallHealthScore >= 80 -> "A Strong"
+                health.overallHealthScore >= 70 -> "B+ Growing"
+                health.overallHealthScore >= 55 -> "B Building"
+                else -> "C Needs Boost"
+            }
+            Surface(
+                onClick = onOpenHealth,
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                shape = cardShape,
+                color = colors.card,
+                border = BorderStroke(1.dp, scoreColor(health.overallHealthScore).copy(alpha = 0.42f))
             ) {
-                CleanMetricItem(
-                    label = "Subscribers",
-                    value = YouTubeApiClient.formatCompact(channel.subscriberCount),
-                    valueColor = colors.textPrimary
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .zedSpotlight(
+                            color = scoreColor(health.overallHealthScore),
+                            radiusFraction = 0.85f,
+                            alpha = if (colors.isDark) 0.11f else 0.06f
+                        )
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        AnimatedScoreRing(
+                            score = health.overallHealthScore,
+                            label = "Health",
+                            size = 92.dp,
+                            strokeWidth = 8.5.dp
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            shape = RoundedCornerShape(50),
+                            color = scoreColor(health.overallHealthScore).copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                text = gradeLabel,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = scoreColor(health.overallHealthScore),
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "CHANNEL HEALTH",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textMuted,
+                                letterSpacing = 0.8.sp
+                            )
+                            Text(
+                                text = "Full audit →",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.accentPrimary
+                            )
+                        }
+                        SubScoreBar(
+                            label = "Consistency",
+                            score = health.uploadConsistencyScore
+                        )
+                        SubScoreBar(
+                            label = "Packaging & CTR",
+                            score = health.ctrAndPackagingScore
+                        )
+                        SubScoreBar(
+                            label = "Engagement",
+                            score = health.engagementLoyaltyScore
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProStatTile(
+    eyebrow: String,
+    value: String,
+    caption: String,
+    accent: Color,
+    modifier: Modifier = Modifier
+) {
+    val colors = ZedTheme.colors
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = colors.elevated,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f))
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(6.dp)
+                        .clip(CircleShape)
+                        .background(accent)
                 )
-                CleanMetricItem(
-                    label = "Total Views",
-                    value = YouTubeApiClient.formatCompact(channel.viewCount),
-                    valueColor = colors.textPrimary
-                )
-                CleanMetricItem(
-                    label = if (health != null) "Health" else "Videos",
-                    value = if (health != null) "${health.overallHealthScore}/100" else YouTubeApiClient.formatCompact(channel.videoCount),
-                    valueColor = if (health != null) scoreColor(health.overallHealthScore) else colors.textPrimary
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = eyebrow,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textMuted,
+                    letterSpacing = 0.6.sp,
+                    maxLines = 1
                 )
             }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = value,
+                style = ZedNumericStyle.copy(fontSize = 24.sp),
+                fontWeight = FontWeight.ExtraBold,
+                color = colors.textPrimary,
+                maxLines = 1
+            )
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = caption,
+                style = MaterialTheme.typography.labelSmall,
+                color = accent,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

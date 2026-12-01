@@ -88,9 +88,9 @@ private val MascotIndigoGlow = Color(0xFF5333FF)
 private val WhatsAppGreen = Color(0xFF25D366)
 
 /**
- * Cute, smooth, high-quality floating motion orb using Image 3 (`img_ai_mascot.png`).
- * Features breathing violet halo, gentle hover float, subtle tilt, periodic happy bounce,
- * and squishy spring press feedback. Tapping directs straight to the private AI Chat.
+ * Cute, alive, high-quality floating motion orb using Image 3 (`img_ai_mascot_body.png`)
+ * with LIVE GPU Canvas animated blinking eyes (natural single & double-blinks), curious smooth
+ * eye glances, breathing violet halo, gentle hover float, and squishy spring bounce on tap.
  */
 @Composable
 fun CuteAiMascotMotionOrb(
@@ -104,7 +104,7 @@ fun CuteAiMascotMotionOrb(
     val isPressed by interactionSource.collectIsPressedAsState()
 
     val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.88f else 1f,
+        targetValue = if (isPressed) 0.87f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
             stiffness = Spring.StiffnessMedium
@@ -118,7 +118,7 @@ fun CuteAiMascotMotionOrb(
             initialValue = 0f,
             targetValue = (2f * PI).toFloat(),
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 3600, easing = LinearEasing),
+                animation = tween(durationMillis = 3400, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart
             ),
             label = "mascot_phase"
@@ -128,27 +128,55 @@ fun CuteAiMascotMotionOrb(
         0f
     }
 
-    // Subtle cute periodic blink pulse (squishes slightly vertically once every ~4.5s)
-    var isBlinking by remember { mutableStateOf(false) }
+    // Real alive blinking cycle (natural single blinks + occasional cute double-blink!)
+    var eyesClosed by remember { mutableStateOf(false) }
+    var lookOffsetX by remember { mutableStateOf(0f) }
+    var lookOffsetY by remember { mutableStateOf(0f) }
+
     LaunchedEffect(reducedMotion) {
         if (reducedMotion) return@LaunchedEffect
+        var blinkCount = 0
         while (true) {
-            delay(4100L)
-            isBlinking = true
+            // Subtle curious eye glance between blinks
+            when (blinkCount % 4) {
+                0 -> { lookOffsetX = 0f; lookOffsetY = 0f }
+                1 -> { lookOffsetX = 0.045f; lookOffsetY = -0.02f }
+                2 -> { lookOffsetX = -0.035f; lookOffsetY = 0.015f }
+                else -> { lookOffsetX = 0.02f; lookOffsetY = -0.025f }
+            }
+            delay(2700L + (blinkCount % 3) * 450L)
+
+            // Blink 1
+            eyesClosed = true
             delay(130L)
-            isBlinking = false
+            eyesClosed = false
+
+            // Every 3rd cycle, do an adorable quick double-blink!
+            if (blinkCount % 3 == 2) {
+                delay(150L)
+                eyesClosed = true
+                delay(115L)
+                eyesClosed = false
+            }
+            blinkCount++
         }
     }
 
-    val blinkScaleY by animateFloatAsState(
-        targetValue = if (isBlinking) 0.92f else 1f,
-        animationSpec = tween(durationMillis = 100),
-        label = "mascot_blink_squish"
+    val eyeOpenFraction by animateFloatAsState(
+        targetValue = if (eyesClosed) 0.08f else 1f,
+        animationSpec = tween(durationMillis = if (eyesClosed) 75 else 110, easing = FastOutSlowInEasing),
+        label = "mascot_eye_blink"
     )
-    val blinkScaleX by animateFloatAsState(
-        targetValue = if (isBlinking) 1.06f else 1f,
-        animationSpec = tween(durationMillis = 100),
-        label = "mascot_blink_stretch"
+
+    val animatedLookX by animateFloatAsState(
+        targetValue = lookOffsetX,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 180f),
+        label = "mascot_look_x"
+    )
+    val animatedLookY by animateFloatAsState(
+        targetValue = lookOffsetY,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 180f),
+        label = "mascot_look_y"
     )
 
     val floatY = sin(phase) * 4.5f
@@ -170,8 +198,8 @@ fun CuteAiMascotMotionOrb(
             .size(size + 12.dp)
             .graphicsLayer {
                 translationY = floatY
-                scaleX = pressScale * breathe * blinkScaleX
-                scaleY = pressScale * breathe * blinkScaleY
+                scaleX = pressScale * breathe
+                scaleY = pressScale * breathe
                 rotationZ = tiltZ
             }
             .then(clickMod),
@@ -182,15 +210,15 @@ fun CuteAiMascotMotionOrb(
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        MascotVioletGlow.copy(alpha = if (selected) 0.58f else 0.42f),
-                        MascotIndigoGlow.copy(alpha = 0.16f),
+                        MascotVioletGlow.copy(alpha = if (selected) 0.62f else 0.44f),
+                        MascotIndigoGlow.copy(alpha = 0.18f),
                         Color.Transparent
                     )
                 )
             )
         }
 
-        // High-quality orb image with crisp specular highlight rim
+        // High-quality spotless violet orb + LIVE blinking & glancing glowing white pill eyes
         Box(
             modifier = Modifier
                 .size(size)
@@ -205,9 +233,9 @@ fun CuteAiMascotMotionOrb(
                     width = if (selected) 2.dp else 1.2.dp,
                     brush = Brush.linearGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.72f),
-                            MascotVioletGlow.copy(alpha = 0.75f),
-                            Color(0xFFC4B5FD).copy(alpha = 0.6f)
+                            Color.White.copy(alpha = 0.74f),
+                            MascotVioletGlow.copy(alpha = 0.78f),
+                            Color(0xFFC4B5FD).copy(alpha = 0.62f)
                         )
                     ),
                     shape = CircleShape
@@ -215,11 +243,63 @@ fun CuteAiMascotMotionOrb(
             contentAlignment = Alignment.Center
         ) {
             Image(
-                painter = painterResource(id = R.drawable.img_ai_mascot),
+                painter = painterResource(id = R.drawable.img_ai_mascot_body),
                 contentDescription = "AI Assistant",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(size)
             )
+
+            // Live GPU Canvas blinking & looking-around cute pill eyes (matching Image 3's exact proportions)
+            Canvas(modifier = Modifier.size(size)) {
+                val w = this.size.width
+                val h = this.size.height
+                val eyeW = w * 0.105f
+                val fullEyeH = h * 0.235f
+                val currentEyeH = (fullEyeH * eyeOpenFraction).coerceAtLeast(h * 0.028f)
+                val cornerR = androidx.compose.ui.geometry.CornerRadius(eyeW * 0.55f, eyeW * 0.55f)
+
+                val shiftX = w * animatedLookX
+                val shiftY = h * animatedLookY
+                val centerY = h * 0.435f + shiftY
+                val leftCenterX = w * 0.275f + shiftX
+                val rightCenterX = w * 0.505f + shiftX
+
+                // Soft luminous white glow around both eyes
+                val glowRadius = eyeW * 1.45f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.26f * eyeOpenFraction), Color.Transparent),
+                        center = Offset(leftCenterX, centerY),
+                        radius = glowRadius
+                    ),
+                    radius = glowRadius,
+                    center = Offset(leftCenterX, centerY)
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(Color.White.copy(alpha = 0.26f * eyeOpenFraction), Color.Transparent),
+                        center = Offset(rightCenterX, centerY),
+                        radius = glowRadius
+                    ),
+                    radius = glowRadius,
+                    center = Offset(rightCenterX, centerY)
+                )
+
+                // Left blinking pill eye
+                drawRoundRect(
+                    color = Color.White,
+                    topLeft = Offset(leftCenterX - eyeW / 2f, centerY - currentEyeH / 2f),
+                    size = androidx.compose.ui.geometry.Size(eyeW, currentEyeH),
+                    cornerRadius = cornerR
+                )
+                // Right blinking pill eye
+                drawRoundRect(
+                    color = Color.White,
+                    topLeft = Offset(rightCenterX - eyeW / 2f, centerY - currentEyeH / 2f),
+                    size = androidx.compose.ui.geometry.Size(eyeW, currentEyeH),
+                    cornerRadius = cornerR
+                )
+            }
         }
     }
 }

@@ -119,7 +119,9 @@ private fun extractYouTubeVideoId(raw: String): String? {
         Regex("[?&]v=([a-zA-Z0-9_-]{11})"),
         Regex("youtu\\.be/([a-zA-Z0-9_-]{11})"),
         Regex("youtube\\.com/shorts/([a-zA-Z0-9_-]{11})"),
-        Regex("youtube\\.com/embed/([a-zA-Z0-9_-]{11})")
+        Regex("youtube\\.com/live/([a-zA-Z0-9_-]{11})"),
+        Regex("youtube\\.com/embed/([a-zA-Z0-9_-]{11})"),
+        Regex("youtube\\.com/v/([a-zA-Z0-9_-]{11})")
     )
     for (p in patterns) {
         p.find(trimmed)?.groupValues?.getOrNull(1)?.let { return it }
@@ -127,9 +129,107 @@ private fun extractYouTubeVideoId(raw: String): String? {
     return null
 }
 
+private fun buildYouTubeEmbedHtml(videoId: String): String {
+    val safeId = videoId.replace(Regex("[^a-zA-Z0-9_-]"), "")
+    return """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; background: #000000; overflow: hidden; }
+    #yt-frame { width: 100%; height: 100%; border: 0; display: block; }
+    #loop-badge {
+      position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 999px;
+      background: rgba(244, 31, 78, 0.92); color: #fff; font: 700 11px system-ui, sans-serif;
+      letter-spacing: 0.4px; display: none; pointer-events: none; z-index: 10;
+    }
+  </style>
+</head>
+<body>
+  <iframe id="yt-frame"
+    src="https://www.youtube.com/embed/$safeId?enablejsapi=1&playsinline=1&rel=0&modestbranding=1&fs=1&origin=https://www.youtube.com&widget_referrer=https://www.youtube.com"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+    referrerpolicy="strict-origin-when-cross-origin"
+    allowfullscreen>
+  </iframe>
+  <div id="loop-badge">CLIP LOOP</div>
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <script>
+    var player = null;
+    var clipStart = 0;
+    var clipEnd = 30;
+    var loopActive = false;
+    var pollTimer = null;
+
+    function onYouTubeIframeAPIReady() {
+      try {
+        player = new YT.Player('yt-frame', {
+          events: {
+            onReady: function () {
+              startPolling();
+              if (window.AndroidClipBridge && window.AndroidClipBridge.onPlayerReady) {
+                window.AndroidClipBridge.onPlayerReady(Math.floor(player.getDuration() || 0));
+              }
+            },
+            onStateChange: function () {
+              if (window.AndroidClipBridge && window.AndroidClipBridge.onDurationKnown) {
+                var dur = Math.floor(player.getDuration() || 0);
+                if (dur > 0) window.AndroidClipBridge.onDurationKnown(dur);
+              }
+            },
+            onError: function (e) {
+              if (window.AndroidClipBridge && window.AndroidClipBridge.onPlayerError) {
+                window.AndroidClipBridge.onPlayerError(Number(e && e.data ? e.data : -1));
+              }
+            }
+          }
+        });
+      } catch (err) {}
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(function () {
+        if (!player || typeof player.getCurrentTime !== 'function') return;
+        var t = player.getCurrentTime() || 0;
+        var dur = player.getDuration() || 0;
+        if (loopActive && clipEnd > clipStart && t >= clipEnd) {
+          player.seekTo(clipStart, true);
+        }
+        if (window.AndroidClipBridge && window.AndroidClipBridge.onTimeUpdate) {
+          window.AndroidClipBridge.onTimeUpdate(Math.floor(t), Math.floor(dur));
+        }
+      }, 350);
+    }
+
+    window.previewClipLoop = function (startSec, endSec) {
+      clipStart = Math.max(0, Number(startSec) || 0);
+      clipEnd = Math.max(clipStart + 1, Number(endSec) || clipStart + 15);
+      loopActive = true;
+      document.getElementById('loop-badge').style.display = 'block';
+      if (player && typeof player.seekTo === 'function') {
+        player.seekTo(clipStart, true);
+        player.playVideo();
+      }
+    };
+
+    window.stopClipLoop = function () {
+      loopActive = false;
+      document.getElementById('loop-badge').style.display = 'none';
+    };
+  </script>
+</body>
+</html>
+""".trimIndent()
+}
+
 /**
  * Dual-Engine Watch & Clip Studio:
- * 1) YouTube Stream Mode: Embedded HTML5 YouTube IFrame Player with timestamped clip looping & sharing
+ * 1) YouTube Stream Mode: Embedded HTML5 YouTube IFrame Player with HTTPS Origin (fixes Error 150/152),
+ *    automatic YouTube API metadata lookup, and interactive timestamped clip looping & sharing
  * 2) Pro MP4 Clipper Mode: Native Google Media3 ExoPlayer + Transformer hardware video editor
  *    with 60fps playback, Start/End trim, 9:16 Vertical Shorts auto-crop, and real MP4 export!
  */
@@ -188,6 +288,7 @@ private fun YouTubeStreamClipView(
     var clipStartSec by remember(activeVideoId) { mutableIntStateOf(0) }
     var clipEndSec by remember(activeVideoId) { mutableIntStateOf(30) }
     var isLoopingClip by remember(activeVideoId) { mutableStateOf(false) }
+    var embedErrorCode by remember(activeVideoId) { mutableStateOf<Int?>(null) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
     val safeDuration = durationSec.coerceAtLeast(30)
@@ -195,10 +296,35 @@ private fun YouTubeStreamClipView(
     val clampedEnd = clipEndSec.coerceIn((clampedStart + 5).coerceAtMost(safeDuration), safeDuration)
     val clipLengthSec = (clampedEnd - clampedStart).coerceAtLeast(1)
 
-    LaunchedEffect(activeVideoId) {
+    // Load HTML5 YouTube IFrame with genuine https://www.youtube.com origin so YouTube never blocks playback
+    LaunchedEffect(activeVideoId, webViewRef) {
         val wv = webViewRef
         if (wv != null && activeVideoId.isNotBlank()) {
-            wv.loadUrl("file:///android_asset/youtube_clip_player.html?v=$activeVideoId")
+            embedErrorCode = null
+            wv.loadDataWithBaseURL(
+                "https://www.youtube.com",
+                buildYouTubeEmbedHtml(activeVideoId),
+                "text/html",
+                "UTF-8",
+                null
+            )
+        }
+    }
+
+    // Automatically fetch real YouTube title & duration for any pasted link via YouTube Data API
+    LaunchedEffect(activeVideoId) {
+        if (activeVideoId.isNotBlank()) {
+            val detail = runCatching {
+                viewModel.youTubeApi.fetchVideoById(activeVideoId, uiState.oauthAccessToken).getOrNull()
+            }.getOrNull()
+            if (detail != null) {
+                activeVideoTitle = detail.title
+                clipTitle = "Clip: ${detail.title.take(40)}"
+                if (detail.durationSeconds > 5) {
+                    durationSec = detail.durationSeconds.toInt()
+                    clipEndSec = minOf(30, durationSec)
+                }
+            }
         }
     }
 
@@ -224,7 +350,7 @@ private fun YouTubeStreamClipView(
         ),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        // 1. HTML5 YouTube Video Player
+        // 1. HTML5 YouTube Video Player (HTTPS origin — plays pasted links smoothly!)
         item {
             ZedCleanCard(contentPadding = PaddingValues(0.dp)) {
                 if (activeVideoId.isNotBlank()) {
@@ -241,10 +367,24 @@ private fun YouTubeStreamClipView(
                                 WebView(ctx).apply {
                                     settings.javaScriptEnabled = true
                                     settings.domStorageEnabled = true
+                                    settings.databaseEnabled = true
                                     settings.mediaPlaybackRequiresUserGesture = false
+                                    settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
                                     settings.cacheMode = WebSettings.LOAD_DEFAULT
+                                    settings.loadWithOverviewMode = true
+                                    settings.useWideViewPort = true
+                                    settings.userAgentString =
+                                        "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36"
                                     webChromeClient = WebChromeClient()
-                                    webViewClient = WebViewClient()
+                                    webViewClient = object : WebViewClient() {
+                                        override fun shouldOverrideUrlLoading(
+                                            view: WebView?,
+                                            request: android.webkit.WebResourceRequest?
+                                        ): Boolean {
+                                            val url = request?.url?.toString().orEmpty()
+                                            return !(url.contains("youtube.com") || url.contains("youtu.be") || url.contains("googlevideo.com") || url.contains("google.com"))
+                                        }
+                                    }
                                     addJavascriptInterface(
                                         object {
                                             @JavascriptInterface
@@ -267,10 +407,21 @@ private fun YouTubeStreamClipView(
                                                     if (dur > 0) durationSec = dur
                                                 }
                                             }
+
+                                            @JavascriptInterface
+                                            fun onPlayerError(code: Int) {
+                                                post { embedErrorCode = code }
+                                            }
                                         },
                                         "AndroidClipBridge"
                                     )
-                                    loadUrl("file:///android_asset/youtube_clip_player.html?v=$activeVideoId")
+                                    loadDataWithBaseURL(
+                                        "https://www.youtube.com",
+                                        buildYouTubeEmbedHtml(activeVideoId),
+                                        "text/html",
+                                        "UTF-8",
+                                        null
+                                    )
                                     webViewRef = this
                                 }
                             }
@@ -291,6 +442,27 @@ private fun YouTubeStreamClipView(
                             style = MaterialTheme.typography.labelMedium,
                             color = colors.textMuted
                         )
+                        if (embedErrorCode == 101 || embedErrorCode == 150) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            Text(
+                                text = "This video's creator disabled embedded playback. Tap below to open directly in YouTube:",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.warning
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            ZedPrimaryPill(
+                                text = "Watch Directly in YouTube",
+                                icon = Icons.AutoMirrored.Rounded.OpenInNew,
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            Intent(Intent.ACTION_VIEW, Uri.parse("https://youtu.be/$activeVideoId?t=$clampedStart"))
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
                     }
                 } else {
                     Column(

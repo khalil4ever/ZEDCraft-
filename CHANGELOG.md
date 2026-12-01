@@ -1,5 +1,11 @@
 # ZEDCraft Changelog
 
+## [2.4.1] - 2026-12-01
+### Alive Blinking AI Mascot, Fixed YouTube Link Video Playback & Pro Studio Channel Telemetry Deck
+- **Real Alive Blinking AI Mascot (`ZedMotionOverlays.kt`, `img_ai_mascot_body.png`)**: Inpainted static eyes cleanly off the glowing violet mascot sphere and rendered live GPU Canvas animated pill eyes that blink naturally (single & cute double-blinks), glance around curiously, hover gently, and squish-bounce on tap.
+- **Fixed Pasted YouTube Link Playback (`WatchAndClipScreen.kt`)**: Fixed YouTube's `file://` Error 150/152 block by loading the embedded HTML5 player with a genuine `https://www.youtube.com` origin, supporting all YouTube URL formats (`/watch?v=`, `youtu.be/`, `/shorts/`, `/live/`, `/embed/`), auto-fetching the real video title & duration from the YouTube Data API, and adding graceful fallback for creator-restricted videos.
+- **Pro Studio Channel Telemetry Deck (`HomeScreen.kt`)**: Rebuilt the Home Channel Subscribers, Total Views, and Channel Health UI with our full GPU visual engine — animated Border Beam, Radial Spotlight, gradient studio avatar ring, dual glowing stat tiles, live GPU Canvas Upload Velocity Sparkline Chart, Next 500-View Milestone progress bar, and an interactive Channel Health Gauge card with `AnimatedScoreRing`, grade pill, and 3 animated `SubScoreBar` telemetry meters.
+
 ## [2.4.0] - 2026-12-01
 ### Pro Native Creator Engines — Google Media3 Video Editor, ML Kit On-Device Neural Vision & WorkManager Background Engine
 - **Google Media3 ExoPlayer + Transformer Hardware Video Engine (`VideoClipExportEngine.kt`, `WatchAndClipScreen.kt`)**: Added a **Pro MP4 Clipper** tab inside Watch & Clip Studio powered by the same official Google video engine used by YouTube — pick any gallery video, play at 60fps in native ExoPlayer, trim Start/End, toggle **9:16 Vertical YouTube Shorts Auto-Crop** and **Mute Audio**, hardware-encode real MP4 clips with live progress, and share directly to YouTube Shorts or WhatsApp.
