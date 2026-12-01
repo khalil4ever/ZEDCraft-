@@ -11,37 +11,37 @@ import org.junit.Test
 class GitHubUpdateClientTest {
 
     @Test
-    fun `older installed versions detect v2_3_0 as newer update`() {
-        assertTrue(GitHubUpdateClient.compareVersions("v2.3.0", "2.2.0") > 0)
-        assertTrue(GitHubUpdateClient.compareVersions("2.3.0", "v2.2.0") > 0)
-        assertTrue(GitHubUpdateClient.compareVersions("v2.3.0", "2.1.0") > 0)
-        assertTrue(GitHubUpdateClient.compareVersions("v2.3.0", "1.5.0") > 0)
-        assertTrue(GitHubUpdateClient.compareVersions("v2.3.0", "1.4.1") > 0)
+    fun `older installed versions detect v2_4_0 as newer update`() {
+        assertTrue(GitHubUpdateClient.compareVersions("v2.4.0", "2.3.0") > 0)
+        assertTrue(GitHubUpdateClient.compareVersions("2.4.0", "v2.3.0") > 0)
+        assertTrue(GitHubUpdateClient.compareVersions("v2.4.0", "2.2.0") > 0)
+        assertTrue(GitHubUpdateClient.compareVersions("v2.4.0", "1.5.0") > 0)
+        assertTrue(GitHubUpdateClient.compareVersions("v2.4.0", "1.4.1") > 0)
     }
 
     @Test
     fun `same or older remote tags do not trigger false updates`() {
-        assertEquals(0, GitHubUpdateClient.compareVersions("v2.3.0", "2.3.0"))
-        assertEquals(0, GitHubUpdateClient.compareVersions("2.3.0", "v2.3.0"))
-        assertTrue(GitHubUpdateClient.compareVersions("v2.2.0", "2.3.0") < 0)
-        assertTrue(GitHubUpdateClient.compareVersions("v1.5.0", "2.3.0") < 0)
+        assertEquals(0, GitHubUpdateClient.compareVersions("v2.4.0", "2.4.0"))
+        assertEquals(0, GitHubUpdateClient.compareVersions("2.4.0", "v2.4.0"))
+        assertTrue(GitHubUpdateClient.compareVersions("v2.3.0", "2.4.0") < 0)
+        assertTrue(GitHubUpdateClient.compareVersions("v1.5.0", "2.4.0") < 0)
     }
 
     @Test
     fun `semantic version comparison handles multi-digit and prerelease tags`() {
         assertTrue(GitHubUpdateClient.compareVersions("v1.10.0", "1.9.0") > 0)
-        assertTrue(GitHubUpdateClient.compareVersions("v2.3.0", "2.2.9") > 0)
-        assertEquals(0, GitHubUpdateClient.compareVersions("v2.3.0-beta.1", "2.3.0"))
+        assertTrue(GitHubUpdateClient.compareVersions("v2.4.0", "2.3.9") > 0)
+        assertEquals(0, GitHubUpdateClient.compareVersions("v2.4.0-beta.1", "2.4.0"))
     }
 
     @Test
     fun `package identity and release version metadata remain update-compatible`() {
         assertEquals("com.aistudio.zedcraft.ytgrow", BuildConfig.APPLICATION_ID)
         assertEquals("khalil4ever/ZEDCraft-", GitHubUpdateClient.DEFAULT_GITHUB_REPO)
-        assertTrue("versionCode must be > 19 so existing v1.4.1..v2.2.0 installs upgrade in-place", BuildConfig.VERSION_CODE > 19)
+        assertTrue("versionCode must be > 20 so existing v1.4.1..v2.3.0 installs upgrade in-place", BuildConfig.VERSION_CODE > 20)
         assertTrue(
-            "versionName must be newer than 2.2.0",
-            GitHubUpdateClient.compareVersions(BuildConfig.VERSION_NAME, "2.2.0") > 0
+            "versionName must be newer than 2.3.0",
+            GitHubUpdateClient.compareVersions(BuildConfig.VERSION_NAME, "2.3.0") > 0
         )
         assertTrue(
             "versionName must be newer than 1.4.1",

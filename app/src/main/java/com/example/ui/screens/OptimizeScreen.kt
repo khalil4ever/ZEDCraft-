@@ -2722,9 +2722,145 @@ private fun ThumbnailVisionSection(
             }
         }
 
+        if (uiState.isScanningOnDeviceVision) {
+            ZedCleanCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = ZedTheme.colors.accentPrimary
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "Running on-device neural vision scan (faces, OCR text, contrast)…",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ZedTheme.colors.textSecondary
+                    )
+                }
+            }
+        }
+
+        val localVision = uiState.onDeviceVisionReport
+        if (localVision != null) {
+            OnDeviceVisionTelemetryCard(report = localVision)
+        }
+
         val visionRes = uiState.thumbnailVisionResult
         if (visionRes != null) {
             ThumbnailVisionResultCard(res = visionRes)
+        }
+    }
+}
+
+@Composable
+private fun OnDeviceVisionTelemetryCard(
+    report: com.example.engine.OnDeviceVisionReport
+) {
+    val colors = ZedTheme.colors
+    ZedCleanCard {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "ON-DEVICE NEURAL VISION SCAN",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.accentPrimary
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "Instant offline face, OCR & contrast telemetry",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted
+                )
+            }
+            Text(
+                text = "${report.overallVisualScore}/100",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = when {
+                    report.overallVisualScore >= 80 -> colors.success
+                    report.overallVisualScore >= 60 -> colors.warning
+                    else -> colors.error
+                }
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Faces", style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
+                Text(
+                    text = if (report.faceCount == 0) "None" else "${report.faceCount} (${report.faceAreaPercent}%)",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary
+                )
+                if (report.smileProbabilityPercent != null) {
+                    Text(
+                        text = "Smile ${report.smileProbabilityPercent}%",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.success
+                    )
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Contrast", style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
+                Text(
+                    text = "${report.contrastPunchScore}/100",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary
+                )
+                Text(
+                    text = "Vibrancy ${report.colorVibrancyScore}%",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Text OCR", style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
+                Text(
+                    text = "${report.textWordCount} words",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (report.textWordCount <= 4) colors.success else colors.warning
+                )
+                Text(
+                    text = report.textReadabilityLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+
+        if (report.detectedText.isNotBlank()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = "OCR text: \"${report.detectedText}\"",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        if (report.detectedSubjects.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Detected subjects: ${report.detectedSubjects.joinToString(" · ")}",
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.textMuted
+            )
         }
     }
 }

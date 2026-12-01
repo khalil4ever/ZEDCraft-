@@ -18,8 +18,8 @@ android {
     minSdk = 24
     targetSdk = 36
     // Easy-to-update release version numbers (bump both for each new GitHub APK release):
-    versionCode = 20
-    versionName = "2.3.0"
+    versionCode = 21
+    versionName = "2.4.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -118,6 +118,20 @@ dependencies {
   implementation(libs.play.services.auth)
   implementation(libs.firebase.appcheck.recaptcha)
   implementation(libs.firebase.appcheck.playintegrity)
+
+  // Pro Native Creator Engines:
+  // 1) Google Media3 ExoPlayer + Transformer Hardware Video Editing Engine
+  implementation(libs.androidx.media3.exoplayer)
+  implementation(libs.androidx.media3.ui)
+  implementation(libs.androidx.media3.transformer)
+  implementation(libs.androidx.media3.effect)
+  implementation(libs.androidx.media3.common)
+  // 2) Google ML Kit On-Device Neural Vision Engine (Face Emotion, OCR Text, Object Labeling)
+  implementation(libs.mlkit.face.detection)
+  implementation(libs.mlkit.text.recognition)
+  implementation(libs.mlkit.image.labeling)
+  // 3) AndroidX WorkManager Background Milestone Monitor Engine
+  implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.firebase.appcheck.debug)
   implementation(libs.kotlinx.coroutines.android)
   implementation(libs.kotlinx.coroutines.core)

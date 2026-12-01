@@ -1,5 +1,11 @@
 # ZEDCraft Changelog
 
+## [2.4.0] - 2026-12-01
+### Pro Native Creator Engines — Google Media3 Video Editor, ML Kit On-Device Neural Vision & WorkManager Background Engine
+- **Google Media3 ExoPlayer + Transformer Hardware Video Engine (`VideoClipExportEngine.kt`, `WatchAndClipScreen.kt`)**: Added a **Pro MP4 Clipper** tab inside Watch & Clip Studio powered by the same official Google video engine used by YouTube — pick any gallery video, play at 60fps in native ExoPlayer, trim Start/End, toggle **9:16 Vertical YouTube Shorts Auto-Crop** and **Mute Audio**, hardware-encode real MP4 clips with live progress, and share directly to YouTube Shorts or WhatsApp.
+- **Google ML Kit On-Device Neural Vision Engine (`OnDeviceVisionEngine.kt`, `OptimizeScreen.kt`)**: Added bundled on-device neural networks (Face & Smile Emotion Detection, Latin OCR Text Readability Scanner, and Visual Object/Subject Labeling) + fast pixel contrast/vibrancy telemetry inside **Optimize → Thumbnail Vision Lab**, delivering instant offline visual CTR readiness scores the moment a thumbnail is selected.
+- **AndroidX WorkManager Background Milestone Engine (`ViewMilestoneBackgroundWorker.kt`, `ZedCraftViewModel.kt`)**: Added a real OS-scheduled periodic background worker that monitors your connected YouTube channel every 15 minutes when online — even when ZEDCraft is closed — and fires Android system notifications every time any video crosses a 500-view milestone (`500`, `1K`, `1.5K`, `2K+`).
+
 ## [2.3.0] - 2026-12-01
 ### 2-Stage Motion Splash, CLQX App Icon, Floating AI Mascot, WhatsApp & Tutorial Popups, Watch & Clip Studio, Private Keyless AI & 500-View Alerts
 - **Two-Stage Animated Splash Screen (`SplashLoadingScreen.kt`)**:

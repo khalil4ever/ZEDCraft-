@@ -11,6 +11,10 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -37,16 +41,21 @@ import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.Loop
+import androidx.compose.material.icons.rounded.MovieCreation
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -64,12 +73,21 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import coil.compose.AsyncImage
 import com.example.data.remote.YouTubeApiClient
+import com.example.engine.VideoClipExportEngine
+import com.example.engine.VideoClipExportRequest
 import com.example.ui.components.ZedCleanCard
+import com.example.ui.components.ZedEditorialTabBar
 import com.example.ui.components.ZedLayout
 import com.example.ui.components.ZedMinimalSectionTitle
 import com.example.ui.components.ZedPrimaryPill
@@ -77,7 +95,14 @@ import com.example.ui.components.ZedToast
 import com.example.ui.theme.ZedTheme
 import com.example.ui.viewmodel.ZedCraftUiState
 import com.example.ui.viewmodel.ZedCraftViewModel
+import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.delay
+
+private enum class WatchClipMode(val label: String) {
+    YouTubeStream("YouTube Stream"),
+    ProMp4Clipper("Pro MP4 Clipper")
+}
 
 private fun formatSecondsClock(totalSeconds: Int): String {
     val safe = totalSeconds.coerceAtLeast(0)
@@ -103,14 +128,43 @@ private fun extractYouTubeVideoId(raw: String): String? {
 }
 
 /**
- * Interactive Watch & Clip Studio:
- * - Embedded HTML5 YouTube IFrame Player with real playback & timestamp reporting
- * - Interactive Clip Trimmer (Start/End markers, 15s/30s/60s Shorts presets, loop preview)
- * - 1-tap Copy Timestamped Clip Link, Share Clip, Open in YouTube, and Save Clip to Ideas Vault
+ * Dual-Engine Watch & Clip Studio:
+ * 1) YouTube Stream Mode: Embedded HTML5 YouTube IFrame Player with timestamped clip looping & sharing
+ * 2) Pro MP4 Clipper Mode: Native Google Media3 ExoPlayer + Transformer hardware video editor
+ *    with 60fps playback, Start/End trim, 9:16 Vertical Shorts auto-crop, and real MP4 export!
  */
-@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun WatchAndClipScreen(
+    uiState: ZedCraftUiState,
+    viewModel: ZedCraftViewModel
+) {
+    var mode by remember { mutableStateOf(WatchClipMode.YouTubeStream) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent)
+            .testTag("watch_and_clip_screen")
+    ) {
+        ZedEditorialTabBar(
+            tabs = WatchClipMode.entries,
+            selectedTab = mode,
+            labelOf = { it.label },
+            testTagOf = { "watch_clip_mode_${it.name.lowercase()}" },
+            onSelect = { mode = it }
+        )
+
+        if (mode == WatchClipMode.YouTubeStream) {
+            YouTubeStreamClipView(uiState = uiState, viewModel = viewModel)
+        } else {
+            ProMedia3LocalClipperView(viewModel = viewModel)
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun YouTubeStreamClipView(
     uiState: ZedCraftUiState,
     viewModel: ZedCraftViewModel
 ) {
@@ -161,12 +215,11 @@ fun WatchAndClipScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Transparent)
-            .testTag("watch_and_clip_screen"),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(
             start = ZedLayout.ScreenHorizontal,
             end = ZedLayout.ScreenHorizontal,
-            top = 12.dp,
+            top = 14.dp,
             bottom = 48.dp
         ),
         verticalArrangement = Arrangement.spacedBy(20.dp)
@@ -261,9 +314,10 @@ fun WatchAndClipScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Paste any YouTube URL below or pick a video from your channel.",
+                            text = "Paste any YouTube URL below or switch to Pro MP4 Clipper to edit gallery videos.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -330,7 +384,6 @@ fun WatchAndClipScreen(
                         onAction = {}
                     )
                     ZedCleanCard {
-                        // Quick Shorts/Highlight duration presets
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -354,7 +407,7 @@ fun WatchAndClipScreen(
                                         fontWeight = FontWeight.SemiBold,
                                         color = if (clipLengthSec == secs) colors.accentPrimary else colors.textSecondary,
                                         modifier = Modifier.padding(vertical = 8.dp),
-                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
@@ -362,7 +415,6 @@ fun WatchAndClipScreen(
 
                         Spacer(modifier = Modifier.height(14.dp))
 
-                        // Start Time slider + Mark Now
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -406,7 +458,6 @@ fun WatchAndClipScreen(
                             )
                         )
 
-                        // End Time slider + Mark Now
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -464,7 +515,6 @@ fun WatchAndClipScreen(
 
                         Spacer(modifier = Modifier.height(16.dp))
 
-                        // Single primary CTA: Preview Clip Loop
                         ZedPrimaryPill(
                             text = if (isLoopingClip) "Stop Clip Loop" else "Preview Clip Loop (${formatSecondsClock(clampedStart)}–${formatSecondsClock(clampedEnd)})",
                             icon = if (isLoopingClip) Icons.Rounded.Stop else Icons.Rounded.Loop,
@@ -487,7 +537,6 @@ fun WatchAndClipScreen(
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        // Clean secondary actions row: Copy Link, Share, Save Clip, Open on YouTube
                         val clipLink = "https://youtu.be/$activeVideoId?t=$clampedStart"
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -600,6 +649,402 @@ fun WatchAndClipScreen(
                                         )
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Hardware-accelerated local MP4 clipper powered by Google Media3 ExoPlayer + Transformer:
+ * Pick any video from phone storage -> 60fps native playback -> trim Start/End ->
+ * optional 9:16 Vertical Shorts auto-crop & audio mute -> hardware-export real MP4 & share!
+ */
+@OptIn(UnstableApi::class)
+@Composable
+private fun ProMedia3LocalClipperView(
+    viewModel: ZedCraftViewModel
+) {
+    val colors = ZedTheme.colors
+    val context = LocalContext.current
+
+    var pickedVideoUri by remember { mutableStateOf<Uri?>(null) }
+    var totalDurationSec by remember { mutableIntStateOf(60) }
+    var currentPosSec by remember { mutableIntStateOf(0) }
+    var startSec by remember { mutableIntStateOf(0) }
+    var endSec by remember { mutableIntStateOf(15) }
+    var verticalShorts9x16 by remember { mutableStateOf(true) }
+    var muteAudio by remember { mutableStateOf(false) }
+
+    var isExporting by remember { mutableStateOf(false) }
+    var exportProgress by remember { mutableIntStateOf(0) }
+    var exportedFile by remember { mutableStateOf<File?>(null) }
+    var exportError by remember { mutableStateOf<String?>(null) }
+    var cancelExportRef by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    val exoPlayer = remember(context) {
+        ExoPlayer.Builder(context).build().apply {
+            repeatMode = Player.REPEAT_MODE_ONE
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            cancelExportRef?.invoke()
+            exoPlayer.release()
+        }
+    }
+
+    LaunchedEffect(pickedVideoUri) {
+        val uri = pickedVideoUri
+        if (uri != null) {
+            exportedFile = null
+            exportError = null
+            exoPlayer.setMediaItem(MediaItem.fromUri(uri))
+            exoPlayer.prepare()
+            exoPlayer.playWhenReady = true
+        }
+    }
+
+    LaunchedEffect(pickedVideoUri, exoPlayer) {
+        while (pickedVideoUri != null) {
+            val durMs = exoPlayer.duration
+            if (durMs > 0L) {
+                val durS = (durMs / 1000L).toInt().coerceAtLeast(5)
+                if (durS != totalDurationSec) {
+                    totalDurationSec = durS
+                    endSec = minOf(30, durS)
+                }
+            }
+            currentPosSec = (exoPlayer.currentPosition / 1000L).toInt().coerceAtLeast(0)
+            delay(300L)
+        }
+    }
+
+    val videoPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            pickedVideoUri = uri
+            startSec = 0
+            endSec = 15
+        }
+    }
+
+    val safeDur = totalDurationSec.coerceAtLeast(10)
+    val clampedStart = startSec.coerceIn(0, (safeDur - 2).coerceAtLeast(0))
+    val clampedEnd = endSec.coerceIn((clampedStart + 2).coerceAtMost(safeDur), safeDur)
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Transparent),
+        contentPadding = PaddingValues(
+            start = ZedLayout.ScreenHorizontal,
+            end = ZedLayout.ScreenHorizontal,
+            top = 14.dp,
+            bottom = 48.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        item {
+            ZedCleanCard(contentPadding = PaddingValues(0.dp)) {
+                if (pickedVideoUri != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .clip(RoundedCornerShape(topStart = ZedLayout.CardRadius, topEnd = ZedLayout.CardRadius))
+                            .background(Color.Black)
+                    ) {
+                        AndroidView(
+                            modifier = Modifier.fillMaxSize(),
+                            factory = { ctx ->
+                                PlayerView(ctx).apply {
+                                    player = exoPlayer
+                                    useController = true
+                                }
+                            },
+                            update = { view ->
+                                view.player = exoPlayer
+                            }
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Media3 Engine · ${formatSecondsClock(currentPosSec)} / ${formatSecondsClock(safeDur)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.textSecondary
+                        )
+                        Text(
+                            text = "Change video",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.accentPrimary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                                }
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.MovieCreation,
+                            contentDescription = null,
+                            tint = colors.accentPrimary,
+                            modifier = Modifier.size(44.dp)
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "Pro Hardware MP4 Clipper",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.textPrimary
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "Powered by Google Media3 ExoPlayer & Transformer. Pick any video from your phone to trim, auto-crop to 9:16 YouTube Shorts, and export a real MP4 clip.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.textSecondary,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(18.dp))
+                        ZedPrimaryPill(
+                            text = "Pick Video from Phone",
+                            icon = Icons.Rounded.VideoLibrary,
+                            onClick = {
+                                videoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("media3_pick_video_button")
+                        )
+                    }
+                }
+            }
+        }
+
+        if (pickedVideoUri != null) {
+            item {
+                ZedCleanCard {
+                    ZedMinimalSectionTitle(
+                        title = "Trim & Shorts Engine",
+                        actionLabel = "${(clampedEnd - clampedStart).coerceAtLeast(1)}s clip",
+                        onAction = {}
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = "Start: ${formatSecondsClock(clampedStart)}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.textPrimary
+                    )
+                    Slider(
+                        value = clampedStart.toFloat(),
+                        onValueChange = { v ->
+                            startSec = v.toInt()
+                            exoPlayer.seekTo(startSec * 1000L)
+                            if (endSec <= startSec + 1) endSec = (startSec + 5).coerceAtMost(safeDur)
+                        },
+                        valueRange = 0f..(safeDur - 2).coerceAtLeast(1).toFloat(),
+                        colors = SliderDefaults.colors(
+                            thumbColor = colors.accentPrimary,
+                            activeTrackColor = colors.accentPrimary
+                        )
+                    )
+
+                    Text(
+                        text = "End: ${formatSecondsClock(clampedEnd)}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.textPrimary
+                    )
+                    Slider(
+                        value = clampedEnd.toFloat(),
+                        onValueChange = { v ->
+                            endSec = v.toInt().coerceAtLeast(clampedStart + 2)
+                        },
+                        valueRange = (clampedStart + 2).coerceAtMost(safeDur).toFloat()..safeDur.toFloat(),
+                        colors = SliderDefaults.colors(
+                            thumbColor = colors.accentPrimary,
+                            activeTrackColor = colors.accentPrimary
+                        )
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("9:16 YouTube Shorts Crop", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.textPrimary)
+                            Text("Hardware center-crop for vertical Shorts", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                        }
+                        Switch(
+                            checked = verticalShorts9x16,
+                            onCheckedChange = { verticalShorts9x16 = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onAccentPrimary,
+                                checkedTrackColor = colors.accentPrimary
+                            )
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Mute Original Audio", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.textPrimary)
+                            Text("Remove audio track for voiceover/music", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                        }
+                        Switch(
+                            checked = muteAudio,
+                            onCheckedChange = { muteAudio = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onAccentPrimary,
+                                checkedTrackColor = colors.accentPrimary
+                            )
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    if (isExporting) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text("Hardware encoding MP4…", style = MaterialTheme.typography.labelLarge, color = colors.textPrimary)
+                                Text("$exportProgress%", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = colors.accentPrimary)
+                            }
+                            LinearProgressIndicator(
+                                progress = { exportProgress / 100f },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(6.dp)
+                                    .clip(RoundedCornerShape(50)),
+                                color = colors.accentPrimary,
+                                trackColor = colors.elevated
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+
+                    ZedPrimaryPill(
+                        text = if (isExporting) "Cancel Export" else "Export Real MP4 Clip",
+                        icon = if (isExporting) Icons.Rounded.Stop else Icons.Rounded.ContentCut,
+                        onClick = {
+                            if (isExporting) {
+                                cancelExportRef?.invoke()
+                                isExporting = false
+                            } else {
+                                val src = pickedVideoUri ?: return@ZedPrimaryPill
+                                exoPlayer.pause()
+                                isExporting = true
+                                exportProgress = 0
+                                exportedFile = null
+                                exportError = null
+                                cancelExportRef = VideoClipExportEngine.exportClipMp4(
+                                    context = context,
+                                    request = VideoClipExportRequest(
+                                        sourceUri = src,
+                                        startMs = clampedStart * 1000L,
+                                        endMs = clampedEnd * 1000L,
+                                        verticalShorts9x16 = verticalShorts9x16,
+                                        muteAudio = muteAudio
+                                    ),
+                                    onProgress = { pct -> exportProgress = pct },
+                                    onSuccess = { outFile ->
+                                        isExporting = false
+                                        exportedFile = outFile
+                                        viewModel.saveIdeaToVault(
+                                            category = "Exported MP4 Clip",
+                                            title = if (verticalShorts9x16) "9:16 Short (${clampedEnd - clampedStart}s)" else "Clip (${clampedEnd - clampedStart}s)",
+                                            content = "Exported locally with Media3 Transformer (${outFile.length() / 1024} KB): ${outFile.name}"
+                                        )
+                                        ZedToast.makeText(context, "MP4 clip exported successfully!", ZedToast.LENGTH_SHORT).show()
+                                    },
+                                    onError = { msg ->
+                                        isExporting = false
+                                        exportError = msg
+                                    }
+                                )
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("media3_export_mp4_button")
+                    )
+
+                    if (!exportError.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = exportError!!,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.error
+                        )
+                    }
+
+                    val readyFile = exportedFile
+                    if (readyFile != null && readyFile.exists()) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Surface(
+                            onClick = {
+                                runCatching {
+                                    val shareIntent = VideoClipExportEngine.buildShareMp4Intent(context, readyFile)
+                                    context.startActivity(Intent.createChooser(shareIntent, "Share Exported MP4 Clip"))
+                                }.onFailure {
+                                    ZedToast.makeText(context, "Could not share MP4 clip", ZedToast.LENGTH_SHORT).show()
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            color = colors.success.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, colors.success.copy(alpha = 0.55f))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Share,
+                                    contentDescription = "Share MP4",
+                                    tint = colors.success,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Share Exported MP4 (${readyFile.length() / 1024} KB)",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colors.success
+                                )
                             }
                         }
                     }

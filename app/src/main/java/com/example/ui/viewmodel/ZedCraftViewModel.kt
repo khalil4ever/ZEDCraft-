@@ -37,6 +37,9 @@ import com.example.data.remote.YtAnalyticsSummary
 import com.example.data.remote.YtChannelDetail
 import com.example.data.remote.YtCommentItem
 import com.example.data.remote.YtVideoDetail
+import com.example.engine.OnDeviceVisionEngine
+import com.example.engine.OnDeviceVisionReport
+import com.example.engine.ViewMilestoneBackgroundWorker
 import com.example.ui.screens.YouTubeOAuthHelper
 import com.example.util.ViewMilestoneAlert
 import com.example.util.ViewMilestoneNotifier
@@ -143,6 +146,8 @@ data class ZedCraftUiState(
     val selectedDescriptionVariationIndex: Int = 0,
     val selectedThumbnailBitmap: Bitmap? = null,
     val secondThumbnailBitmap: Bitmap? = null,
+    val onDeviceVisionReport: OnDeviceVisionReport? = null,
+    val isScanningOnDeviceVision: Boolean = false,
     val thumbnailVisionResult: ThumbnailVisionResponse? = null,
     val scriptOutputMarkdown: String? = null,
     val shortsPlanMarkdown: String? = null,
@@ -283,8 +288,13 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
             val startTimeMs = System.currentTimeMillis()
             val appContext = getApplication<Application>().applicationContext
 
-            // Prepare 500-view milestone notification channel early
-            runCatching { ViewMilestoneNotifier.ensureChannel(appContext) }
+            // Prepare 500-view milestone notification channel & schedule WorkManager background engine
+            runCatching {
+                ViewMilestoneNotifier.ensureChannel(appContext)
+                if (preferences.isMilestoneNotificationsEnabled()) {
+                    ViewMilestoneBackgroundWorker.schedule(appContext)
+                }
+            }
 
             // Clean up any old downloaded APKs after update
             runCatching { gitHubUpdateClient.cleanupOldApks() }
@@ -360,6 +370,12 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
 
     fun toggleMilestoneNotifications(enabled: Boolean) {
         preferences.setMilestoneNotificationsEnabled(enabled)
+        val ctx = getApplication<Application>().applicationContext
+        if (enabled) {
+            ViewMilestoneBackgroundWorker.schedule(ctx)
+        } else {
+            ViewMilestoneBackgroundWorker.cancel(ctx)
+        }
         _uiState.update { it.copy(isMilestoneNotificationsEnabled = enabled) }
     }
 
@@ -1499,8 +1515,25 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
             it.copy(
                 selectedThumbnailBitmap = primary,
                 secondThumbnailBitmap = secondary,
+                onDeviceVisionReport = if (primary == null) null else it.onDeviceVisionReport,
+                isScanningOnDeviceVision = primary != null,
                 optimizeError = null
             )
+        }
+        if (primary != null) {
+            viewModelScope.launch {
+                val report = runCatching { OnDeviceVisionEngine.analyzeThumbnail(primary) }.getOrNull()
+                _uiState.update { state ->
+                    if (state.selectedThumbnailBitmap === primary) {
+                        state.copy(
+                            onDeviceVisionReport = report,
+                            isScanningOnDeviceVision = false
+                        )
+                    } else {
+                        state
+                    }
+                }
+            }
         }
     }
 
