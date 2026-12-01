@@ -23,12 +23,26 @@ import org.robolectric.annotation.Config
 class ZdAiAndMarkdownTest {
 
     @Test
-    fun `ai config routes text to gemini-4-hydrogen`() {
+    fun `ai config routes text to gemini-4-hydrogen and cascades across 2026 free models`() {
         assertEquals("gemini-4-hydrogen", ZedCraftAiConfig.ZD_MAIN_MODEL)
         assertEquals(ZedCraftAiConfig.ZD_MAIN_MODEL, ZedCraftAiConfig.FAST_MODEL)
         assertEquals("gemini-4-hydrogen", ZedCraftAiConfig.DIRECT_MODEL_CHAIN.first())
+        assertTrue(ZedCraftAiConfig.DIRECT_MODEL_CHAIN.contains("gemini-3.8-flash"))
+        assertTrue(ZedCraftAiConfig.DIRECT_MODEL_CHAIN.contains("gemini-3.6-flash"))
+        assertTrue(ZedCraftAiConfig.DIRECT_MODEL_CHAIN.contains("gemini-3.5-flash-lite"))
+        assertTrue(ZedCraftAiConfig.DIRECT_MODEL_CHAIN.contains("gemini-2.5-flash-lite"))
         assertEquals("LOW", ZedCraftAiConfig.HYDROGEN_DEFAULT_THINKING_LEVEL)
         assertEquals(1.0, ZedCraftAiConfig.DEFAULT_TEMPERATURE, 0.001)
+
+        // Preferred model moves to front while preserving full free failover chain
+        val pinned = ZedCraftAiConfig.resolveGeminiModelChain("gemini-3.8-flash")
+        assertEquals("gemini-3.8-flash", pinned.first())
+        assertTrue(pinned.contains("gemini-4-hydrogen"))
+
+        // Auto-provider detection by key prefix
+        assertEquals(ZedCraftAiConfig.AiProviderKind.GOOGLE_AI_STUDIO, ZedCraftAiConfig.detectProviderFromKey("AIzaSyTest123"))
+        assertEquals(ZedCraftAiConfig.AiProviderKind.GROQ, ZedCraftAiConfig.detectProviderFromKey("gsk_test123"))
+        assertEquals(ZedCraftAiConfig.AiProviderKind.OPENROUTER, ZedCraftAiConfig.detectProviderFromKey("sk-or-v1-test123"))
     }
 
     @Test

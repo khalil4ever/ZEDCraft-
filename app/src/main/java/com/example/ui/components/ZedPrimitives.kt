@@ -131,6 +131,22 @@ fun ZedCard(
     )
 }
 
+/** Image-2-inspired soft bottom-center internal light bloom for tactile glass buttons. */
+private fun Modifier.zedBottomLuminescence(alpha: Float = 0.24f): Modifier = drawWithContent {
+    drawContent()
+    if (size.width > 0f && size.height > 0f && alpha > 0f) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color.White.copy(alpha = alpha), Color.Transparent),
+                center = Offset(size.width * 0.5f, size.height * 1.15f),
+                radius = size.width * 0.42f
+            ),
+            radius = size.width * 0.42f,
+            center = Offset(size.width * 0.5f, size.height * 1.15f)
+        )
+    }
+}
+
 @Composable
 fun ZedButton(
     onClick: () -> Unit,
@@ -152,9 +168,12 @@ fun ZedButton(
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val scale = pressScale(source, 0.97f)
+    val isDark = ZedTheme.colors.isDark
     M3Button(
         onClick = onClick,
-        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+        modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .zedBottomLuminescence(if (enabled && isDark) 0.22f else 0f),
         enabled = enabled,
         shape = shape,
         colors = colors,
@@ -181,9 +200,12 @@ fun ZedOutlinedButton(
 ) {
     val source = interactionSource ?: remember { MutableInteractionSource() }
     val scale = pressScale(source, 0.97f)
+    val isDark = ZedTheme.colors.isDark
     M3OutlinedButton(
         onClick = onClick,
-        modifier = modifier.graphicsLayer { scaleX = scale; scaleY = scale },
+        modifier = modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .zedBottomLuminescence(if (enabled && isDark) 0.10f else 0f),
         enabled = enabled,
         shape = shape,
         colors = colors,

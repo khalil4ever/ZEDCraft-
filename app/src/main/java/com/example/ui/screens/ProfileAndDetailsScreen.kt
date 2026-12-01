@@ -96,10 +96,13 @@ import com.example.data.local.SavedIdeaEntity
 import com.example.data.remote.YouTubeApiClient
 import com.example.ui.components.AnimatedScoreRing
 import com.example.ui.components.SubScoreBar
+import com.example.ui.components.ZedAiEngineSetupCard
 import com.example.ui.components.ZedAnimatedCounter
 import com.example.ui.components.ZedDonutChart
 import com.example.ui.components.ZedDonutSegment
 import com.example.ui.components.ZedEyebrow
+import com.example.ui.components.ZedMeshPreset
+import com.example.ui.components.ZedMeshSquircleBadge
 import com.example.ui.components.ZedSegmentedMeter
 import com.example.ui.components.ZedSparklineChart
 import com.example.ui.components.ZdMarkdownMessage
@@ -130,7 +133,7 @@ fun ProfileScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -226,7 +229,7 @@ fun ProfileScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = ZedCyanPrimary,
-                                    contentColor = ZedDarkBackground
+                                    contentColor = ZedOnAccent
                                 )
                             ) {
                                 Text(
@@ -257,7 +260,7 @@ fun ProfileScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = ZedCyanPrimary,
-                                    contentColor = ZedDarkBackground
+                                    contentColor = ZedOnAccent
                                 )
                             ) {
                                 Text("Connect YouTube Channel", fontWeight = FontWeight.Bold)
@@ -516,12 +519,30 @@ fun ProfileScreen(
             )
         }
 
+        // 2026 Free AI Engine & API Key Manager
+        item {
+            ZedAiEngineSetupCard(
+                isAiKeyConfigured = uiState.isAiKeyConfigured,
+                hasCustomAiKey = uiState.hasCustomAiKey,
+                selectedModelId = uiState.selectedAiModelId,
+                activeModelName = uiState.activeAiModelName,
+                activeProviderLabel = uiState.activeAiProviderLabel,
+                isTestingConnection = uiState.isTestingAiConnection,
+                connectionTestResult = uiState.aiConnectionTestResult,
+                onSelectModel = { viewModel.selectAiModel(it) },
+                onSaveApiKey = { viewModel.saveCustomAiApiKey(it) },
+                onClearCustomKey = { viewModel.clearCustomAiApiKey() },
+                onTestConnection = { viewModel.testAiConnection() }
+            )
+        }
+
         item {
             ProfileNavRow(
                 icon = Icons.Default.Policy,
                 title = "Privacy Policy & YouTube Terms",
                 subtitle = "Data protection, local undo backups & official terms",
                 accent = colors.success,
+                meshPreset = ZedMeshPreset.EMERALD_GLOW,
                 onClick = { viewModel.openDetailScreen(DetailDestination.PrivacyAndTerms) }
             )
         }
@@ -529,17 +550,19 @@ fun ProfileScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = colors.card),
-                border = BorderStroke(1.dp, colors.border)
+                border = BorderStroke(1.dp, colors.borderStrong.copy(alpha = 0.7f))
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    ZedEyebrow(text = "APPEARANCE & CYBER THEME", color = colors.accentPrimary)
+                    Spacer(modifier = Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                             Icon(
                                 imageVector = Icons.Default.DarkMode,
                                 contentDescription = "Dark Theme",
@@ -548,13 +571,13 @@ fun ProfileScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "Obsidian Studio Dark Mode",
+                                    text = "Nexora Obsidian Dark Mode",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "High-contrast creator studio appearance",
+                                    text = "High-contrast frosted glass studio theme",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.textSecondary
                                 )
@@ -571,6 +594,69 @@ fun ProfileScreen(
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Living Cyber Backdrop",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary
+                            )
+                            Text(
+                                text = "Subtle drifting theme artwork behind frosted cards",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary
+                            )
+                        }
+                        Switch(
+                            checked = uiState.isBackdropEnabled,
+                            onCheckedChange = { viewModel.toggleBackdrop(it) },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = colors.onAccentPrimary,
+                                checkedTrackColor = colors.accentPrimary
+                            )
+                        )
+                    }
+
+                    if (uiState.isBackdropEnabled) {
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            listOf(0 to "Subtle", 1 to "Balanced", 2 to "Vivid").forEach { (level, label) ->
+                                val selected = uiState.backdropIntensity == level
+                                Surface(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .clickable { viewModel.setBackdropIntensity(level) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (selected) colors.accentPrimary.copy(alpha = 0.18f) else colors.elevated,
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (selected) colors.accentPrimary else colors.border
+                                    )
+                                ) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                                        color = if (selected) colors.accentPrimary else colors.textSecondary,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
 
                     OutlinedButton(
                         onClick = {
@@ -602,37 +688,37 @@ private fun ProfileNavRow(
     title: String,
     subtitle: String,
     accent: Color,
+    meshPreset: ZedMeshPreset? = null,
     onClick: () -> Unit
 ) {
     val colors = ZedTheme.colors
+    val resolvedPreset = meshPreset ?: when {
+        accent == colors.success -> ZedMeshPreset.EMERALD_GLOW
+        accent == colors.warning -> ZedMeshPreset.VOLT_INDIGO
+        accent == colors.accentSecondary -> ZedMeshPreset.ORCHID_HALO
+        else -> ZedMeshPreset.CRIMSON_EMBER
+    }
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        border = BorderStroke(1.dp, colors.border)
+        border = BorderStroke(1.dp, colors.borderStrong.copy(alpha = 0.65f))
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.14f))
-                    .border(1.dp, accent.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = accent,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            ZedMeshSquircleBadge(
+                preset = resolvedPreset,
+                icon = icon,
+                contentDescription = title,
+                size = 44.dp,
+                iconSize = 21.dp,
+                cornerRadius = 14.dp
+            )
             Spacer(modifier = Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -663,7 +749,7 @@ fun CreditsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground)
+            .background(Color.Transparent)
             .testTag("zedcraft_credits_screen"),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -867,7 +953,7 @@ fun VideoDeepAnalyzerScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -898,7 +984,7 @@ fun VideoDeepAnalyzerScreen(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ZedCyanPrimary,
-                                contentColor = ZedDarkBackground
+                                contentColor = ZedOnAccent
                             )
                         ) {
                             Text("Audit", fontWeight = FontWeight.Bold)
@@ -1008,7 +1094,7 @@ fun VideoDeepAnalyzerScreen(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ZedCyanPrimary,
-                                contentColor = ZedDarkBackground
+                                contentColor = ZedOnAccent
                             )
                         ) {
                             Icon(imageVector = Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1358,7 +1444,7 @@ fun ChannelHealthAuditScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1557,7 +1643,7 @@ fun RevenueAndSponsorCalculatorScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -1775,7 +1861,7 @@ fun LaunchChecklistScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -1896,7 +1982,7 @@ fun SavedVaultScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -1997,7 +2083,7 @@ fun PrivacyAndTermsScreen() {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

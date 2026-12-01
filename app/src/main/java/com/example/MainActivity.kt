@@ -145,6 +145,7 @@ import androidx.compose.animation.slideInVertically
 import com.example.ui.components.zedSpecularEdge
 import com.example.ui.components.zedBorderBeam
 import com.example.ui.components.ZedEaseOut
+import com.example.ui.components.ZedCyberThemeBackdrop
 import com.example.ui.components.ZedToastHost
 import com.example.ui.theme.ZEDCraftTheme
 import com.example.ui.theme.ZedAmberWarning
@@ -321,18 +322,23 @@ fun ZedCraftAppShell(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-    Surface(
-        modifier = Modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
-    ) {
-        if (uiState.showOnboardingSheet) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(ZedTheme.colors.background)
-                    .imePadding()
-                    .padding(bottom = if (imeVisible) 0.dp else safeBottomInset)
-            ) {
+        // Non-intrusive living Cyber Theme Backdrop (Reference Image 4 + Nexora crimson aura)
+        ZedCyberThemeBackdrop(
+            enabled = uiState.isBackdropEnabled,
+            intensity = uiState.backdropIntensity
+        )
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color.Transparent
+        ) {
+            if (uiState.showOnboardingSheet) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Transparent)
+                        .imePadding()
+                        .padding(bottom = if (imeVisible) 0.dp else safeBottomInset)
+                ) {
                 FixedAppHeader(
                     title = "Connect YouTube Channel",
                     subtitle = "Sign in with Google or inspect a public channel",
@@ -521,7 +527,7 @@ private fun FixedAppHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.background)
+            .background(colors.surface.copy(alpha = if (colors.isDark) 0.76f else 0.88f))
             .padding(top = safeTopInset)
     ) {
         Row(
@@ -672,7 +678,7 @@ private fun ZedCraftBottomNavigationBar(
             .fillMaxWidth()
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(colors.background.copy(alpha = 0f), colors.background)
+                    colors = listOf(Color.Transparent, colors.background.copy(alpha = 0.88f))
                 )
             )
             .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = safeBottomInset + 6.dp)
@@ -680,16 +686,31 @@ private fun ZedCraftBottomNavigationBar(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp)
+                .height(66.dp)
                 .shadow(
-                    elevation = if (colors.isDark) 24.dp else 14.dp,
+                    elevation = if (colors.isDark) 28.dp else 16.dp,
                     shape = dockShape,
-                    ambientColor = Color.Black.copy(alpha = 0.4f),
-                    spotColor = Color.Black.copy(alpha = 0.4f)
+                    ambientColor = colors.accentPrimary.copy(alpha = 0.25f),
+                    spotColor = Color.Black.copy(alpha = 0.55f)
                 )
                 .clip(dockShape)
                 .background(colors.dock)
-                .border(1.dp, colors.borderStrong.copy(alpha = 0.7f), dockShape)
+                .border(
+                    width = 1.1.dp,
+                    brush = if (colors.isDark) {
+                        Brush.horizontalGradient(
+                            listOf(
+                                colors.borderStrong.copy(alpha = 0.8f),
+                                colors.accentPrimary.copy(alpha = 0.45f),
+                                ZedAuroraViolet.copy(alpha = 0.35f),
+                                colors.borderStrong.copy(alpha = 0.8f)
+                            )
+                        )
+                    } else {
+                        Brush.horizontalGradient(listOf(colors.borderStrong, colors.borderStrong))
+                    },
+                    shape = dockShape
+                )
                 .zedSpecularEdge(colors.sheen)
                 .padding(5.dp)
         ) {
@@ -699,15 +720,28 @@ private fun ZedCraftBottomNavigationBar(
                 animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
                 label = "dock_indicator_offset"
             )
-            // Sliding active pill
+            // Sliding iridescent aurora-crimson active pill (Reference Image 2 feel)
             Box(
                 modifier = Modifier
                     .offset(x = indicatorOffset)
                     .width(itemWidth)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(21.dp))
-                    .background(colors.accentPrimary.copy(alpha = if (colors.isDark) 0.13f else 0.10f))
-                    .border(1.dp, colors.accentPrimary.copy(alpha = 0.22f), RoundedCornerShape(21.dp))
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                colors.accentPrimary.copy(alpha = if (colors.isDark) 0.26f else 0.14f),
+                                colors.accentPrimary.copy(alpha = if (colors.isDark) 0.12f else 0.06f)
+                            )
+                        )
+                    )
+                    .border(
+                        width = 1.dp,
+                        brush = if (colors.isDark) ZedAuroraRimGradient else Brush.linearGradient(
+                            listOf(colors.accentPrimary.copy(alpha = 0.35f), colors.accentPrimary.copy(alpha = 0.2f))
+                        ),
+                        shape = RoundedCornerShape(21.dp)
+                    )
             )
             Row(modifier = Modifier.fillMaxSize()) {
                 tabs.forEach { tab ->
@@ -1097,7 +1131,7 @@ private fun ZedCraftGlowingUpdateModal(
                                         shape = RoundedCornerShape(14.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = ZedCyanPrimary,
-                                            contentColor = ZedDarkBackground
+                                            contentColor = ZedOnAccent
                                         )
                                     ) {
                                         Icon(
@@ -1310,7 +1344,7 @@ private fun ZedCraftGlowingUpdateModal(
                                         shape = RoundedCornerShape(14.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = ZedCyanPrimary,
-                                            contentColor = ZedDarkBackground
+                                            contentColor = ZedOnAccent
                                         )
                                     ) {
                                         Text("Retry", fontWeight = FontWeight.ExtraBold)
@@ -1381,7 +1415,7 @@ private fun ZedCraftGlowingUpdateModal(
                                         shape = RoundedCornerShape(14.dp),
                                         colors = ButtonDefaults.buttonColors(
                                             containerColor = ZedCyanPrimary,
-                                            contentColor = ZedDarkBackground
+                                            contentColor = ZedOnAccent
                                         )
                                     ) {
                                         Text("Open Settings", fontWeight = FontWeight.ExtraBold)

@@ -88,17 +88,29 @@ private suspend fun Call.executeCancellable(): Response = suspendCancellableCoro
     })
 }
 
+data class AiConnectionTestResult(
+    val isOnline: Boolean,
+    val providerLabel: String,
+    val modelUsed: String,
+    val latencyMs: Long,
+    val message: String
+)
+
 class ZedCraftAiService(
+    private val selectedModelProvider: () -> String? = { null },
     private val apiKeyProvider: () -> String? = { runCatching { BuildConfig.GEMINI_API_KEY }.getOrNull() }
 ) {
+    @Volatile
+    var lastActiveModelUsed: String = ZedCraftAiConfig.ZD_MAIN_MODEL
+        private set
 
     // Short-timeout client for structured/JSON single-turn calls
     private val directJsonClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(22, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
-            .callTimeout(25, TimeUnit.SECONDS)
+            .callTimeout(28, TimeUnit.SECONDS)
             .build()
     }
 
@@ -106,13 +118,16 @@ class ZedCraftAiService(
     private val directStreamClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(22, TimeUnit.SECONDS)
             .writeTimeout(15, TimeUnit.SECONDS)
             .callTimeout(90, TimeUnit.SECONDS)
             .build()
     }
 
     fun hasValidDirectApiKey(): Boolean = getDirectGeminiApiKey() != null
+
+    fun activeProviderKind(): ZedCraftAiConfig.AiProviderKind =
+        ZedCraftAiConfig.detectProviderFromKey(getDirectGeminiApiKey())
 
     internal fun getDirectGeminiApiKey(): String? {
         val key = runCatching { apiKeyProvider()?.trim() }.getOrNull()
@@ -133,24 +148,25 @@ class ZedCraftAiService(
         return sb.toString()
     }
 
-    private fun mapHttpFailure(code: Int, body: String): ZdAiException {
+    private fun mapHttpFailure(code: Int, body: String, providerName: String = "Gemini"): ZdAiException {
         val apiMsg = runCatching {
             JSONObject(body).optJSONObject("error")?.optString("message").orEmpty()
         }.getOrDefault("")
         return when (code) {
             401, 403 -> ZdAiException(
-                userMessage = "Gemini API key was rejected (HTTP $code). Verify GEMINI_API_KEY in AI Studio Secrets.",
+                userMessage = "$providerName API key was rejected (HTTP $code). Open AI Engine settings to verify your free API key.",
                 isConfigError = true
             )
-            400 -> if (apiMsg.contains("API key", ignoreCase = true)) {
+            400 -> if (apiMsg.contains("API key", ignoreCase = true) || apiMsg.contains("API_KEY_INVALID", ignoreCase = true)) {
                 ZdAiException(
-                    userMessage = "Gemini API key appears invalid. Check GEMINI_API_KEY in AI Studio Secrets.",
+                    userMessage = "$providerName API key appears invalid. Open AI Engine settings to paste a valid free key.",
                     isConfigError = true
                 )
             } else {
                 ZdAiException("ZD could not process that request right now. Please tap Retry.")
             }
-            429 -> ZdAiException("AI rate limit reached right now. Wait a few seconds and tap Retry.")
+            404 -> ZdAiException("Model endpoint unavailable on this key; trying next free 2026 model...")
+            429 -> ZdAiException("Free-tier rate limit reached right now. Wait a few seconds or switch models in AI Engine.")
             503, 502, 504 -> ZdAiException("AI servers are temporarily busy. Please tap Retry.")
             else -> ZdAiException(FRIENDLY_ZD_ERROR)
         }
@@ -209,9 +225,189 @@ class ZedCraftAiService(
         return contentsArr
     }
 
+    private fun buildOpenAiMessagesArray(
+        systemInstructionText: String,
+        promptText: String,
+        chatHistory: List<Pair<String, String>> = emptyList()
+    ): JSONArray {
+        val arr = JSONArray()
+        if (systemInstructionText.isNotBlank()) {
+            arr.put(JSONObject().put("role", "system").put("content", systemInstructionText))
+        }
+        chatHistory
+            .filter { it.second.isNotBlank() }
+            .takeLast(8)
+            .forEach { (role, msg) ->
+                val oaiRole = if (role.equals("user", ignoreCase = true)) "user" else "assistant"
+                arr.put(JSONObject().put("role", oaiRole).put("content", msg.take(1200)))
+            }
+        arr.put(JSONObject().put("role", "user").put("content", promptText))
+        return arr
+    }
+
     /**
-     * Direct call to Google AI Studio Gemini REST API using the user's GEMINI_API_KEY.
-     * Prioritizes verified fast models (~0.6s response) with automatic failover and clear error classification.
+     * OpenAI-compatible direct call for Groq Free (`gsk_...`) and OpenRouter Free (`sk-or-...`).
+     */
+    private suspend fun callOpenAiCompatibleApi(
+        provider: ZedCraftAiConfig.AiProviderKind,
+        apiKey: String,
+        systemInstructionText: String,
+        promptText: String,
+        responseMimeType: String? = null,
+        chatHistory: List<Pair<String, String>> = emptyList(),
+        onStreamingUpdate: ((String) -> Unit)? = null
+    ): String = withContext(Dispatchers.IO) {
+        val endpoint = when (provider) {
+            ZedCraftAiConfig.AiProviderKind.GROQ -> "https://api.groq.com/openai/v1/chat/completions"
+            ZedCraftAiConfig.AiProviderKind.OPENROUTER -> "https://openrouter.ai/api/v1/chat/completions"
+            else -> throw ZdAiException("Unsupported OpenAI-compatible provider", isConfigError = true)
+        }
+        val models = when (provider) {
+            ZedCraftAiConfig.AiProviderKind.GROQ -> ZedCraftAiConfig.GROQ_FREE_MODELS
+            ZedCraftAiConfig.AiProviderKind.OPENROUTER -> listOf(ZedCraftAiConfig.OPENROUTER_FREE_MODEL)
+            else -> emptyList()
+        }
+        val messagesArr = buildOpenAiMessagesArray(systemInstructionText, promptText, chatHistory)
+        val wantStream = onStreamingUpdate != null && responseMimeType != "application/json"
+        var lastFailure: ZdAiException? = null
+
+        for (model in models) {
+            coroutineContext.ensureActive()
+            val accumulated = StringBuilder()
+            try {
+                val payload = JSONObject().apply {
+                    put("model", model)
+                    put("messages", messagesArr)
+                    put("temperature", 0.7)
+                    put("max_tokens", ZedCraftAiConfig.DEFAULT_MAX_OUTPUT_TOKENS)
+                    put("stream", wantStream)
+                    if (responseMimeType == "application/json") {
+                        put("response_format", JSONObject().put("type", "json_object"))
+                    }
+                }
+                val reqBuilder = Request.Builder()
+                    .url(endpoint)
+                    .header("Authorization", "Bearer $apiKey")
+                    .header("Content-Type", "application/json")
+                    .post(payload.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                if (provider == ZedCraftAiConfig.AiProviderKind.OPENROUTER) {
+                    reqBuilder.header("HTTP-Referer", "https://github.com/khalil4ever/ZEDCraft-")
+                    reqBuilder.header("X-Title", "ZEDCraft YouTube Studio")
+                }
+
+                val client = if (wantStream) directStreamClient else directJsonClient
+                client.newCall(reqBuilder.build()).executeCancellable().use { response ->
+                    if (!response.isSuccessful) {
+                        val errBody = runCatching { response.body?.string().orEmpty() }.getOrDefault("")
+                        val mapped = mapHttpFailure(response.code, errBody, provider.displayName)
+                        if (mapped.isConfigError) throw mapped
+                        lastFailure = mapped
+                        return@use
+                    }
+                    if (wantStream) {
+                        val reader = response.body?.charStream()?.buffered() ?: return@use
+                        reader.forEachLine { line ->
+                            coroutineContext.ensureActive()
+                            val trimmed = line.trim()
+                            if (trimmed.startsWith("data:")) {
+                                val data = trimmed.removePrefix("data:").trim()
+                                if (data.isNotEmpty() && data != "[DONE]") {
+                                    runCatching {
+                                        val delta = JSONObject(data)
+                                            .optJSONArray("choices")
+                                            ?.optJSONObject(0)
+                                            ?.optJSONObject("delta")
+                                            ?.optString("content", "")
+                                            .orEmpty()
+                                        if (delta.isNotEmpty()) {
+                                            accumulated.append(delta)
+                                            onStreamingUpdate?.invoke(accumulated.toString())
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    } else {
+                        val respStr = response.body?.string().orEmpty()
+                        val content = JSONObject(respStr)
+                            .optJSONArray("choices")
+                            ?.optJSONObject(0)
+                            ?.optJSONObject("message")
+                            ?.optString("content", "")
+                            .orEmpty()
+                            .trim()
+                        if (content.isNotBlank()) {
+                            accumulated.append(content)
+                        }
+                    }
+                }
+                val finalStr = accumulated.toString().trim()
+                if (finalStr.isNotBlank()) {
+                    lastActiveModelUsed = model
+                    Log.i(TAG, "${provider.displayName} succeeded using $model")
+                    return@withContext finalStr
+                }
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (zd: ZdAiException) {
+                if (zd.isConfigError) throw zd
+                lastFailure = zd
+            } catch (e: Exception) {
+                val partial = accumulated.toString().trim()
+                if (wantStream && partial.length >= 40) return@withContext partial
+                val mapped = mapNetworkFailure(e)
+                lastFailure = mapped
+                if (e is UnknownHostException || e is ConnectException) throw mapped
+            }
+        }
+        throw lastFailure ?: ZdAiException(FRIENDLY_ZD_ERROR)
+    }
+
+    /**
+     * Live health check ping for the AI Engine settings screen so users can verify their free key in 1 tap.
+     */
+    suspend fun testAiConnection(): AiConnectionTestResult {
+        val apiKey = getDirectGeminiApiKey()
+            ?: return AiConnectionTestResult(
+                isOnline = false,
+                providerLabel = "No API Key",
+                modelUsed = "Offline",
+                latencyMs = 0L,
+                message = "Paste a free Google AI Studio (AIza...), Groq (gsk_...), or OpenRouter (sk-or-...) key to activate ZD AI."
+            )
+        val provider = ZedCraftAiConfig.detectProviderFromKey(apiKey)
+        val start = System.currentTimeMillis()
+        return try {
+            val reply = callDirectGoogleAiStudioApi(
+                systemInstructionText = "Reply with OK only.",
+                promptText = "Ping",
+                bitmap = null,
+                responseMimeType = null,
+                chatHistory = emptyList()
+            )
+            val elapsed = (System.currentTimeMillis() - start).coerceAtLeast(1L)
+            AiConnectionTestResult(
+                isOnline = reply.isNotBlank(),
+                providerLabel = provider.displayName,
+                modelUsed = lastActiveModelUsed,
+                latencyMs = elapsed,
+                message = "Connected to $lastActiveModelUsed in ${elapsed}ms"
+            )
+        } catch (e: Exception) {
+            val elapsed = (System.currentTimeMillis() - start).coerceAtLeast(1L)
+            AiConnectionTestResult(
+                isOnline = false,
+                providerLabel = provider.displayName,
+                modelUsed = lastActiveModelUsed,
+                latencyMs = elapsed,
+                message = extractFriendlyError(e)
+            )
+        }
+    }
+
+    /**
+     * Direct call to Google AI Studio Gemini REST API (or auto-routed Groq/OpenRouter free API).
+     * Cascades cleanly across verified 2026 free-tier models with clear error classification.
      */
     private suspend fun callDirectGoogleAiStudioApi(
         systemInstructionText: String,
@@ -222,14 +418,28 @@ class ZedCraftAiService(
     ): String = withContext(Dispatchers.IO) {
         val apiKey = getDirectGeminiApiKey()
             ?: throw ZdAiException(
-                userMessage = "Gemini API key is missing. Configure GEMINI_API_KEY in AI Studio Secrets.",
+                userMessage = "AI API key not set yet. Tap 'Setup Free AI Key' above to paste a free Google AI Studio key.",
                 isConfigError = true
             )
 
+        val provider = ZedCraftAiConfig.detectProviderFromKey(apiKey)
+        if (provider != ZedCraftAiConfig.AiProviderKind.GOOGLE_AI_STUDIO) {
+            return@withContext callOpenAiCompatibleApi(
+                provider = provider,
+                apiKey = apiKey,
+                systemInstructionText = systemInstructionText,
+                promptText = promptText,
+                responseMimeType = responseMimeType,
+                chatHistory = chatHistory,
+                onStreamingUpdate = null
+            )
+        }
+
         var lastFailure: ZdAiException? = null
         val contentsArr = buildContentsJsonArray(promptText, bitmap, chatHistory)
+        val modelChain = ZedCraftAiConfig.resolveGeminiModelChain(selectedModelProvider())
 
-        for (model in ZedCraftAiConfig.DIRECT_MODEL_CHAIN) {
+        for (model in modelChain) {
             coroutineContext.ensureActive()
             try {
                 val url = "https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent?key=$apiKey"
@@ -273,6 +483,7 @@ class ZedCraftAiService(
                         val parts = contentObj?.optJSONArray("parts")
                         val candidateText = extractNonThoughtTextFromParts(parts).trim()
                         if (candidateText.isNotBlank()) {
+                            lastActiveModelUsed = model
                             Log.i(TAG, "Direct Google AI Studio API succeeded using $model")
                             return@withContext candidateText
                         }
@@ -1688,14 +1899,28 @@ class ZedCraftAiService(
     ): String = withContext(Dispatchers.IO) {
         val apiKey = getDirectGeminiApiKey()
             ?: throw ZdAiException(
-                userMessage = "Gemini API key is missing. Configure GEMINI_API_KEY in AI Studio Secrets.",
+                userMessage = "AI API key not set yet. Tap 'Setup Free AI Key' above to paste a free Google AI Studio key.",
                 isConfigError = true
             )
 
+        val provider = ZedCraftAiConfig.detectProviderFromKey(apiKey)
+        if (provider != ZedCraftAiConfig.AiProviderKind.GOOGLE_AI_STUDIO) {
+            return@withContext callOpenAiCompatibleApi(
+                provider = provider,
+                apiKey = apiKey,
+                systemInstructionText = systemInstructionText,
+                promptText = promptText,
+                responseMimeType = null,
+                chatHistory = chatHistory,
+                onStreamingUpdate = onStreamingUpdate
+            )
+        }
+
         var lastFailure: ZdAiException? = null
         val contentsArr = buildContentsJsonArray(promptText, bitmap = null, chatHistory = chatHistory)
+        val modelChain = ZedCraftAiConfig.resolveGeminiModelChain(selectedModelProvider())
 
-        for (model in ZedCraftAiConfig.DIRECT_MODEL_CHAIN) {
+        for (model in modelChain) {
             coroutineContext.ensureActive()
             val accumulated = StringBuilder()
             try {
@@ -1762,6 +1987,7 @@ class ZedCraftAiService(
 
                 val finalResult = accumulated.toString().trim()
                 if (finalResult.isNotBlank()) {
+                    lastActiveModelUsed = model
                     Log.i(TAG, "Direct SSE stream succeeded using $model (${finalResult.length} chars)")
                     return@withContext finalResult
                 }

@@ -65,7 +65,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.ui.components.ZedAuroraPillButton
+import com.example.ui.components.ZedAuroraPillStyle
 import com.example.ui.components.ZedEyebrow
+import com.example.ui.components.ZedMeshPreset
+import com.example.ui.components.ZedMeshSquircleBadge
 import com.example.ui.components.zedBorderBeam
 import com.example.ui.components.zedSpotlight
 import com.example.ui.theme.*
@@ -251,7 +255,7 @@ fun OnboardingAndConnectScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground)
+            .background(Color.Transparent)
     ) {
         // Ambient Soft Glowing Corner Orbs (matching Image 1's visual atmosphere in #007E08 & #D9FF00)
         Box(
@@ -349,20 +353,14 @@ fun OnboardingAndConnectScreen(
                         .padding(18.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(ZedCyanPrimary.copy(alpha = 0.16f))
-                                .border(1.dp, ZedCyanPrimary.copy(alpha = 0.4f), RoundedCornerShape(14.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.PlayArrow,
-                                contentDescription = "Connect YouTube Channel",
-                                tint = ZedCyanPrimary
-                            )
-                        }
+                        ZedMeshSquircleBadge(
+                            preset = ZedMeshPreset.CRIMSON_EMBER,
+                            icon = Icons.Default.PlayArrow,
+                            contentDescription = "Connect YouTube Channel",
+                            size = 46.dp,
+                            iconSize = 22.dp,
+                            cornerRadius = 15.dp
+                        )
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             ZedEyebrow(text = "RECOMMENDED • FULL LIVE STUDIO", color = ZedCyanPrimary)
@@ -383,48 +381,18 @@ fun OnboardingAndConnectScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Full-Width Pill Button with Circular Trailing Badge
-                    Button(
+                    // Image-2 Luminous Aurora Glow Pill CTA
+                    ZedAuroraPillButton(
+                        text = "Connect YouTube Channel",
                         onClick = launchOAuth,
                         enabled = !isLoading,
+                        isLoading = isLoading,
+                        style = ZedAuroraPillStyle.CRIMSON_GLOW,
+                        trailingIcon = Icons.Default.CheckCircle,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp)
-                            .testTag("oauth_connect_button"),
-                        shape = RoundedCornerShape(28.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ZedCyanPrimary,
-                            contentColor = ZedOnAccent
-                        ),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Spacer(modifier = Modifier.size(34.dp))
-                            Text(
-                                text = "Connect YouTube Channel",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(ZedOnAccent.copy(alpha = 0.14f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CheckCircle,
-                                    contentDescription = null,
-                                    tint = ZedOnAccent,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                    }
+                            .testTag("oauth_connect_button")
+                    )
                 }
             }
 

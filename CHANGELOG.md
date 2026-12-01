@@ -1,5 +1,17 @@
 # ZEDCraft Changelog
 
+## [2.1.0] - 2026-12-01
+### NEXORA × Cyber-Glass UI Overhaul & Live 2026 Free AI Engine
+- **Non-Intrusive Living Cyber Theme Backdrop**: Embedded the custom crimson cyber-mech theme artwork (`bg_zedcraft_theme.jpg`) behind the entire frosted-glass app shell with subtle drifting/breathing animation, native hardware blur (Android 12+), obsidian-crimson vignette scrim, and **Profile → Living Cyber Backdrop** toggle + `Subtle / Balanced / Vivid` intensity controls (honors Android Reduced Motion).
+- **NEXORA Obsidian-Crimson Design System**: Evolved the entire app palette to deep crimson-obsidian glass (`#060508` / `#D6110E16`), vivid Electric Crimson primary (`#F41F4E`) harmonized with ZEDCraft's red/emerald YouTube logo, and added the signature **NEXORA Vivid-Crimson Performance Velocity Card** (`ZedNexoraCrimsonVelocityCard`) with jet-black bar visuals on the Home dashboard.
+- **Luminous Aurora Glass Pill Buttons (`ZedAuroraPillButton`)**: Added iridescent-rimmed pill CTAs with internal bottom-center luminescence across Onboarding, Home, AI Engine setup, and bottom-glow sheen across all primary buttons + iridescent sliding active pill in the floating capsule dock.
+- **Luminous Mesh-Gradient Squircle Tiles (`ZedMeshSquircleBadge`)**: Upgraded all 6 Creator Growth Suite tiles on Home, ZD Coach avatar, Onboarding badge, and Profile navigation rows to custom 6-palette organic mesh-gradient squircles (Crimson Ember, Volt Indigo, Emerald Glow, Cyan-Magenta, Orchid Halo, Cobalt Beam).
+- **2026 Free AI Engine & Multi-Provider Model Switcher**:
+  - Expanded Google AI Studio's free-tier failover cascade across all verified late-2026 free models: **Gemini 4 Hydrogen → Gemini 3.8 Flash → Gemini 3.6 Flash → Gemini 3.5 Flash-Lite → Gemini 3.1 Flash-Lite → Gemini 2.5 Flash-Lite → Flash-Lite Latest**.
+  - Added auto-detected OpenAI-compatible free providers for **Groq Cloud Free** (`gsk_...` → Llama 3.3 70B) and **OpenRouter Free Auto** (`sk-or-...` → `openrouter/free`) with true SSE streaming.
+  - Added an interactive **2026 Free AI Engine & API Key Setup** card directly inside **ZD Chat** (header pill + inline drawer) AND **Profile** with 1-tap free key links, live model switching, persistent local storage (`ZedPreferences`), and a real-time **Test Live AI** latency diagnostic.
+- **Zero Features Removed & In-Place Update Ready**: Same `applicationId` (`com.aistudio.zedcraft.ytgrow`), same signing key, bumped to `versionCode = 18` / `versionName = "2.1.0"`, and all protected brand assets untouched.
+
 ## [2.0.0] - 2026-12-01
 ### Major 2026 UI Redesign — Obsidian Volt Design System & Native Motion/Charts Engine
 - **Dynamic Theme-Aware Token System (`Color.kt`, `Theme.kt`, `Type.kt`)**: Rebuilt the entire design token architecture around tinted Obsidian neutrals (`#06080A` / `#0B0F12` / `#10151A`) + signature Electric Volt Lime (`#D9FF00`) & Kelly Forest Green (`#007E08`), with snapshot-driven Light/Dark resolution so **every single screen and sub-tab** (including all 6 Optimize sub-tabs, all 4 Research sub-tabs, all 7 Detail screens, Onboarding, and Markdown rendering) renders crisply in both Dark and Light modes with tabular numeric typography (`tnum`) and tighter display tracking.

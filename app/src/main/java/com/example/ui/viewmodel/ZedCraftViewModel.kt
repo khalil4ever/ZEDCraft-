@@ -10,16 +10,19 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
+import com.example.ai.AiConnectionTestResult
 import com.example.ai.SmartTagItem
 import com.example.ai.ThumbnailVisionResponse
 import com.example.ai.TitleOptimizerResponse
 import com.example.ai.TitleSuggestionItem
+import com.example.ai.ZedCraftAiConfig
 import com.example.ai.ZedCraftAiService
 import com.example.data.local.ChecklistItemEntity
 import com.example.data.local.SavedIdeaEntity
 import com.example.data.local.VideoRevisionBackupEntity
 import com.example.data.local.YouTubeCacheDatabase
 import com.example.data.local.ZdChatMessageEntity
+import com.example.data.local.ZedPreferences
 import com.example.data.remote.ApkDownloadProgress
 import com.example.data.remote.ChannelHealthReport
 import com.example.data.remote.CompetitorComparison
@@ -165,6 +168,18 @@ data class ZedCraftUiState(
     val calcShortsViews: Long = 250_000L,
     val calcAvgViewsPerVideo: Long = 25_000L,
 
+    // 2026 AI Engine & Backdrop Theme State
+    val isBackdropEnabled: Boolean = true,
+    val backdropIntensity: Int = 0, // 0 = Subtle, 1 = Balanced, 2 = Vivid
+    val isAiKeyConfigured: Boolean = false,
+    val selectedAiModelId: String = ZedPreferences.MODEL_AUTO,
+    val activeAiModelName: String = ZedCraftAiConfig.ZD_MAIN_MODEL,
+    val activeAiProviderLabel: String = ZedCraftAiConfig.AiProviderKind.GOOGLE_AI_STUDIO.displayName,
+    val hasCustomAiKey: Boolean = false,
+    val hasCustomYouTubeKey: Boolean = false,
+    val isTestingAiConnection: Boolean = false,
+    val aiConnectionTestResult: AiConnectionTestResult? = null,
+
     // Auto-Update State
     val githubRepoPath: String = GitHubUpdateClient.DEFAULT_GITHUB_REPO,
     val isCheckingUpdate: Boolean = false,
@@ -185,8 +200,19 @@ data class ZedCraftUiState(
 class ZedCraftViewModel(application: Application) : AndroidViewModel(application) {
     private val db = YouTubeCacheDatabase.getInstance(application)
     private val cacheDao = db.dao()
-    val youTubeApi = YouTubeApiClient(cacheDao)
-    val aiService = ZedCraftAiService()
+    val preferences = ZedPreferences(application)
+    val youTubeApi = YouTubeApiClient(
+        cacheDao = cacheDao,
+        customKeyProvider = { preferences.getCustomYouTubeApiKey() }
+    )
+    val aiService = ZedCraftAiService(
+        apiKeyProvider = {
+            preferences.getCustomAiApiKey().ifBlank {
+                runCatching { BuildConfig.GEMINI_API_KEY }.getOrNull()
+            }
+        },
+        selectedModelProvider = { preferences.getSelectedAiModelId() }
+    )
     val gitHubUpdateClient = GitHubUpdateClient(application.applicationContext)
 
     private var activeDownloadJob: Job? = null
@@ -196,7 +222,16 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
 
     private val _uiState = MutableStateFlow(
         ZedCraftUiState(
-            isApiKeyConfigured = youTubeApi.isApiKeyConfigured()
+            isDarkTheme = preferences.isDarkTheme(),
+            isBackdropEnabled = preferences.isBackdropEnabled(),
+            backdropIntensity = preferences.getBackdropIntensity(),
+            isApiKeyConfigured = youTubeApi.isApiKeyConfigured(),
+            isAiKeyConfigured = aiService.hasValidDirectApiKey(),
+            selectedAiModelId = preferences.getSelectedAiModelId(),
+            activeAiModelName = aiService.lastActiveModelUsed,
+            activeAiProviderLabel = aiService.activeProviderKind().displayName,
+            hasCustomAiKey = preferences.getCustomAiApiKey().isNotBlank(),
+            hasCustomYouTubeKey = preferences.getCustomYouTubeApiKey().isNotBlank()
         )
     )
     val uiState: StateFlow<ZedCraftUiState> = _uiState.asStateFlow()
@@ -340,7 +375,86 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun toggleTheme(isDark: Boolean) {
+        preferences.setDarkTheme(isDark)
         _uiState.update { it.copy(isDarkTheme = isDark) }
+    }
+
+    fun toggleBackdrop(enabled: Boolean) {
+        preferences.setBackdropEnabled(enabled)
+        _uiState.update { it.copy(isBackdropEnabled = enabled) }
+    }
+
+    fun setBackdropIntensity(level: Int) {
+        val clamped = level.coerceIn(0, 2)
+        preferences.setBackdropIntensity(clamped)
+        _uiState.update { it.copy(backdropIntensity = clamped) }
+    }
+
+    fun selectAiModel(modelId: String) {
+        preferences.setSelectedAiModelId(modelId)
+        _uiState.update {
+            it.copy(
+                selectedAiModelId = modelId,
+                activeAiModelName = if (modelId == ZedPreferences.MODEL_AUTO) aiService.lastActiveModelUsed else modelId
+            )
+        }
+    }
+
+    fun saveCustomAiApiKey(rawKey: String) {
+        val trimmed = rawKey.trim()
+        preferences.setCustomAiApiKey(trimmed)
+        _uiState.update {
+            it.copy(
+                isAiKeyConfigured = aiService.hasValidDirectApiKey(),
+                hasCustomAiKey = trimmed.isNotBlank(),
+                activeAiProviderLabel = aiService.activeProviderKind().displayName,
+                zdError = null,
+                aiConnectionTestResult = null
+            )
+        }
+        if (aiService.hasValidDirectApiKey()) {
+            testAiConnection()
+        }
+    }
+
+    fun clearCustomAiApiKey() {
+        preferences.setCustomAiApiKey("")
+        _uiState.update {
+            it.copy(
+                isAiKeyConfigured = aiService.hasValidDirectApiKey(),
+                hasCustomAiKey = false,
+                activeAiProviderLabel = aiService.activeProviderKind().displayName,
+                aiConnectionTestResult = null
+            )
+        }
+    }
+
+    fun saveCustomYouTubeApiKey(rawKey: String) {
+        val trimmed = rawKey.trim()
+        preferences.setCustomYouTubeApiKey(trimmed)
+        _uiState.update {
+            it.copy(
+                isApiKeyConfigured = youTubeApi.isApiKeyConfigured(),
+                hasCustomYouTubeKey = trimmed.isNotBlank()
+            )
+        }
+    }
+
+    fun testAiConnection() {
+        if (_uiState.value.isTestingAiConnection) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isTestingAiConnection = true, aiConnectionTestResult = null) }
+            val result = aiService.testAiConnection()
+            _uiState.update {
+                it.copy(
+                    isTestingAiConnection = false,
+                    aiConnectionTestResult = result,
+                    isAiKeyConfigured = aiService.hasValidDirectApiKey(),
+                    activeAiModelName = result.modelUsed.ifBlank { aiService.lastActiveModelUsed },
+                    activeAiProviderLabel = result.providerLabel
+                )
+            }
+        }
     }
 
     fun setShowOnboardingSheet(show: Boolean) {
@@ -348,7 +462,14 @@ class ZedCraftViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun refreshApiKeyStatus() {
-        _uiState.update { it.copy(isApiKeyConfigured = youTubeApi.isApiKeyConfigured()) }
+        _uiState.update {
+            it.copy(
+                isApiKeyConfigured = youTubeApi.isApiKeyConfigured(),
+                isAiKeyConfigured = aiService.hasValidDirectApiKey(),
+                activeAiModelName = aiService.lastActiveModelUsed,
+                activeAiProviderLabel = aiService.activeProviderKind().displayName
+            )
+        }
     }
 
     /**

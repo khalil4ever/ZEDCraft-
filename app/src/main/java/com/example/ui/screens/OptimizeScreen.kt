@@ -218,7 +218,7 @@ fun OptimizeScreen(
                     },
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ZedCyanPrimary,
-                        contentColor = ZedDarkBackground
+                        contentColor = ZedOnAccent
                     )
                 ) {
                     Text("Open youtube.com/verify", fontWeight = FontWeight.Bold)
@@ -235,7 +235,7 @@ fun OptimizeScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(ZedDarkBackground)
+            .background(Color.Transparent)
     ) {
         // Fixed Sub-Tab Pill Bar
         OptimizeSubTabRow(
@@ -409,7 +409,7 @@ private fun LiveYouTubeWriteConfirmDialog(
                 modifier = Modifier.testTag("confirm_apply_youtube_button"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = ZedCyanPrimary,
-                    contentColor = ZedDarkBackground
+                    contentColor = ZedOnAccent
                 )
             ) {
                 Text("Confirm & Apply to YouTube", fontWeight = FontWeight.Bold)
@@ -513,7 +513,7 @@ private fun TargetYouTubeVideoSelectorCard(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ZedCyanPrimary,
-                            contentColor = ZedDarkBackground
+                            contentColor = ZedOnAccent
                         )
                     ) {
                         Text("Connect Channel", fontWeight = FontWeight.Bold)
@@ -662,7 +662,7 @@ private fun LiveYouTubeApplyStatusCard(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ZedEmeraldSuccess,
-                            contentColor = ZedDarkBackground
+                            contentColor = ZedOnAccent
                         )
                     ) {
                         Icon(
@@ -878,7 +878,7 @@ private fun BeforeAfterPreviewCard(
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = ZedEmeraldSuccess,
-                    contentColor = ZedDarkBackground
+                    contentColor = ZedOnAccent
                 )
             ) {
                 Icon(
@@ -1090,14 +1090,14 @@ private fun TitleOptimizerSection(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ZedCyanPrimary,
-                        contentColor = ZedDarkBackground
+                        contentColor = ZedOnAccent
                     )
                 ) {
                     if (uiState.isOptimizing) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = ZedDarkBackground
+                            color = ZedOnAccent
                         )
                         Spacer(modifier = Modifier.width(10.dp))
                         Text("Analyzing Live YouTube Data & Scoring...")
@@ -1327,7 +1327,7 @@ private fun TitleOptimizerSection(
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ZedEmeraldSuccess,
-                            contentColor = ZedDarkBackground
+                            contentColor = ZedOnAccent
                         )
                     ) {
                         Icon(
@@ -1651,7 +1651,7 @@ private fun TitleSuggestionCard(
                         shape = RoundedCornerShape(10.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ZedEmeraldSuccess,
-                            contentColor = ZedDarkBackground
+                            contentColor = ZedOnAccent
                         ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
                     ) {
@@ -1805,14 +1805,14 @@ private fun DescriptionOptimizerSection(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ZedCyanPrimary,
-                        contentColor = ZedDarkBackground
+                        contentColor = ZedOnAccent
                     )
                 ) {
                     if (uiState.isOptimizing) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = ZedDarkBackground
+                            color = ZedOnAccent
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Scoring & Building Description Variations...")
@@ -2012,7 +2012,7 @@ private fun DescriptionOptimizerSection(
                                     shape = RoundedCornerShape(10.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = ZedCyanPrimary,
-                                        contentColor = ZedDarkBackground
+                                        contentColor = ZedOnAccent
                                     )
                                 ) {
                                     Icon(
@@ -2189,14 +2189,14 @@ private fun TagsAndHashtagsOptimizerSection(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ZedCyanPrimary,
-                        contentColor = ZedDarkBackground
+                        contentColor = ZedOnAccent
                     )
                 ) {
                     if (uiState.isOptimizing) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = ZedDarkBackground
+                            color = ZedOnAccent
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Scanning Top Video Tags & Hashtags...")
@@ -2445,7 +2445,7 @@ private fun TagsAndHashtagsOptimizerSection(
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = ZedCyanPrimary,
-                                contentColor = ZedDarkBackground
+                                contentColor = ZedOnAccent
                             )
                         ) {
                             Icon(imageVector = Icons.Default.Add, contentDescription = "Add Tag", modifier = Modifier.size(16.dp))
@@ -2658,14 +2658,14 @@ private fun ThumbnailVisionSection(
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ZedCyanPrimary,
-                            contentColor = ZedDarkBackground
+                            contentColor = ZedOnAccent
                         )
                     ) {
                         if (uiState.isOptimizing) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
-                                color = ZedDarkBackground
+                                color = ZedOnAccent
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Scoring...")
@@ -2693,7 +2693,7 @@ private fun ThumbnailVisionSection(
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ZedEmeraldSuccess,
-                            contentColor = ZedDarkBackground
+                            contentColor = ZedOnAccent
                         )
                     ) {
                         Icon(imageVector = Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -2958,14 +2958,14 @@ private fun ScriptAndHookSection(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ZedCyanPrimary,
-                        contentColor = ZedDarkBackground
+                        contentColor = ZedOnAccent
                     )
                 ) {
                     if (uiState.isOptimizing) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = ZedDarkBackground
+                            color = ZedOnAccent
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Crafting Hooks & Script Outline...")

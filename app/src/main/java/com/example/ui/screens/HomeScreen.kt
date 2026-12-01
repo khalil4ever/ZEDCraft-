@@ -83,10 +83,15 @@ import com.example.ui.components.AnimatedScoreRing
 import com.example.ui.components.ShimmerCardPlaceholder
 import com.example.ui.components.StudioSectionHeader
 import com.example.ui.components.SubScoreBar
+import com.example.ui.components.ZedAuroraPillButton
+import com.example.ui.components.ZedAuroraPillStyle
 import com.example.ui.components.ZedChartBar
 import com.example.ui.components.ZedColumnChart
 import com.example.ui.components.ZedEyebrow
 import com.example.ui.components.ZedHorizontalBarChart
+import com.example.ui.components.ZedMeshPreset
+import com.example.ui.components.ZedMeshSquircleBadge
+import com.example.ui.components.ZedNexoraCrimsonVelocityCard
 import com.example.ui.components.ZedSparklineChart
 import com.example.ui.components.scoreGradeLabel
 import com.example.ui.components.zedBorderBeam
@@ -121,7 +126,7 @@ fun HomeScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.background),
+            .background(Color.Transparent),
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -347,7 +352,39 @@ fun HomeScreen(
             }
         }
 
-        // 6. Creator Power Tools Grid
+        // 5b. Signature Nexora Vivid-Crimson Performance Velocity Card (Reference Image 1)
+        item {
+            val velocitySeries = remember(uiState.activeChannelVideos) {
+                if (uiState.activeChannelVideos.size >= 3) {
+                    uiState.activeChannelVideos.take(8).reversed().map { it.viewCount.toFloat() }
+                } else {
+                    listOf(18f, 34f, 46f, 58f, 67f, 82f, 94f, 100f)
+                }
+            }
+            ZedNexoraCrimsonVelocityCard(
+                eyebrow = if (uiState.activeChannel != null) "PERFORMANCE VELOCITY" else "BUILT FOR CREATOR VELOCITY",
+                title = if (uiState.activeChannel != null) {
+                    "Engineered for High CTR & Views"
+                } else {
+                    "Turn Channel Data Into Viral Decisions"
+                },
+                subtitle = if (uiState.activeChannel != null) {
+                    "Real-time upload pulse across your last ${uiState.activeChannelVideos.take(8).size} videos. Tap to inspect full 360° health & AI recommendations."
+                } else {
+                    "Score titles, thumbnails, keywords, and ask ZD AI Coach powered by 2026 Gemini free-tier models."
+                },
+                values = velocitySeries,
+                onClick = {
+                    if (uiState.activeChannel != null) {
+                        viewModel.openDetailScreen(DetailDestination.ChannelHealthAudit)
+                    } else {
+                        viewModel.selectTab(PrimaryTab.Zd)
+                    }
+                }
+            )
+        }
+
+        // 6. Creator Power Tools Grid (Image 3 Luminous Mesh-Gradient Squircles)
         item {
             StudioSectionHeader(
                 title = "Creator Growth Suite",
@@ -364,7 +401,7 @@ fun HomeScreen(
                         icon = Icons.Default.AutoAwesome,
                         title = "Title & Thumb Lab",
                         subtitle = "Score & Apply Live",
-                        accent = colors.accentPrimary,
+                        meshPreset = ZedMeshPreset.CRIMSON_EMBER,
                         onClick = { viewModel.selectTab(PrimaryTab.Optimize) }
                     )
                     QuickSuiteToolCard(
@@ -372,7 +409,7 @@ fun HomeScreen(
                         icon = Icons.Default.Search,
                         title = "Keyword Radar",
                         subtitle = "Opportunity vs Diff",
-                        accent = colors.accentSecondary,
+                        meshPreset = ZedMeshPreset.VOLT_INDIGO,
                         onClick = { viewModel.selectTab(PrimaryTab.Research) }
                     )
                 }
@@ -385,7 +422,7 @@ fun HomeScreen(
                         icon = Icons.Default.AttachMoney,
                         title = "Revenue & Sponsor",
                         subtitle = "RPM & Brand Rates",
-                        accent = colors.success,
+                        meshPreset = ZedMeshPreset.EMERALD_GLOW,
                         onClick = { viewModel.openDetailScreen(DetailDestination.RevenueAndSponsorCalculator) }
                     )
                     QuickSuiteToolCard(
@@ -393,7 +430,7 @@ fun HomeScreen(
                         icon = Icons.Default.Checklist,
                         title = "Launch & YPP",
                         subtitle = "500/1K Milestones",
-                        accent = colors.warning,
+                        meshPreset = ZedMeshPreset.COBALT_BEAM,
                         onClick = { viewModel.openDetailScreen(DetailDestination.LaunchChecklist) }
                     )
                 }
@@ -406,7 +443,7 @@ fun HomeScreen(
                         icon = Icons.Default.HealthAndSafety,
                         title = "Channel Health",
                         subtitle = "360° Audit & Drops",
-                        accent = colors.accentPrimary,
+                        meshPreset = ZedMeshPreset.CYAN_MAGENTA,
                         onClick = { viewModel.openDetailScreen(DetailDestination.ChannelHealthAudit) }
                     )
                     QuickSuiteToolCard(
@@ -414,7 +451,7 @@ fun HomeScreen(
                         icon = Icons.Default.Bookmark,
                         title = "Saved Vault",
                         subtitle = "Scripts & Hooks",
-                        accent = colors.accentSecondary,
+                        meshPreset = ZedMeshPreset.ORCHID_HALO,
                         onClick = { viewModel.openDetailScreen(DetailDestination.SavedVault) }
                     )
                 }
@@ -986,9 +1023,9 @@ private fun UnconnectedChannelHeroCard(
                     .background(
                         Brush.linearGradient(
                             colors = listOf(
-                                ZedBrandKellyGreen.copy(alpha = if (colors.isDark) 0.28f else 0.12f),
-                                colors.elevated.copy(alpha = 0.7f),
-                                colors.accentPrimary.copy(alpha = if (colors.isDark) 0.10f else 0.06f)
+                                ZedBrandCrimsonDeep.copy(alpha = if (colors.isDark) 0.42f else 0.12f),
+                                colors.elevated.copy(alpha = 0.72f),
+                                colors.accentPrimary.copy(alpha = if (colors.isDark) 0.14f else 0.06f)
                             )
                         )
                     )
@@ -1007,7 +1044,7 @@ private fun UnconnectedChannelHeroCard(
                             .clip(RoundedCornerShape(16.dp))
                     )
                     Column(modifier = Modifier.weight(1f)) {
-                        ZedEyebrow(text = "ZEDCraft Studio 2.0", color = colors.accentPrimary)
+                        ZedEyebrow(text = "ZEDCRAFT STUDIO • 2026 EDITION", color = colors.accentPrimary)
                         Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = "Connect Your YouTube Channel",
@@ -1026,30 +1063,17 @@ private fun UnconnectedChannelHeroCard(
             }
 
             Column(modifier = Modifier.padding(16.dp)) {
-                Button(
+                ZedAuroraPillButton(
+                    text = "Connect YouTube Channel",
                     onClick = onConnectOAuth,
                     enabled = !isLoading,
+                    isLoading = isLoading,
+                    style = ZedAuroraPillStyle.CRIMSON_GLOW,
+                    trailingIcon = Icons.Default.PlayCircleFilled,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
-                        .testTag("home_oauth_connect_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = colors.accentPrimary,
-                        contentColor = colors.onAccentPrimary
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayCircleFilled,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Connect YouTube Channel",
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
+                        .testTag("home_oauth_connect_button")
+                )
 
                 Spacer(modifier = Modifier.height(12.dp))
 
@@ -1366,36 +1390,29 @@ private fun QuickSuiteToolCard(
     icon: ImageVector,
     title: String,
     subtitle: String,
-    accent: Color,
+    meshPreset: ZedMeshPreset,
     onClick: () -> Unit
 ) {
     val colors = ZedTheme.colors
     Card(
         onClick = onClick,
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
-        border = BorderStroke(1.dp, colors.border)
+        border = BorderStroke(1.dp, colors.borderStrong.copy(alpha = 0.65f))
     ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.13f))
-                    .border(1.dp, accent.copy(alpha = 0.3f), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = accent,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            ZedMeshSquircleBadge(
+                preset = meshPreset,
+                icon = icon,
+                contentDescription = title,
+                size = 44.dp,
+                iconSize = 21.dp,
+                cornerRadius = 14.dp
+            )
             Spacer(modifier = Modifier.width(10.dp))
             Column {
                 Text(

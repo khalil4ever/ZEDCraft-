@@ -40,7 +40,8 @@ sealed class YouTubeApiException(message: String) : Exception(message) {
 }
 
 class YouTubeApiClient(
-    private val cacheDao: YouTubeCacheDao
+    private val cacheDao: YouTubeCacheDao,
+    private val customKeyProvider: () -> String? = { null }
 ) {
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
@@ -49,8 +50,16 @@ class YouTubeApiClient(
             .build()
     }
 
+    private fun resolveRawKey(): String {
+        val custom = runCatching { customKeyProvider()?.trim().orEmpty() }.getOrDefault("")
+        if (custom.isNotBlank() && !custom.startsWith("YOUR_") && custom != "null") {
+            return custom
+        }
+        return BuildConfig.YOUTUBE_API_KEY.trim()
+    }
+
     fun isApiKeyConfigured(): Boolean {
-        val key = BuildConfig.YOUTUBE_API_KEY.trim()
+        val key = resolveRawKey()
         return key.isNotBlank() &&
             key != "YOUR_YOUTUBE_DATA_API_V3_KEY" &&
             key != "MY_YOUTUBE_API_KEY" &&
@@ -58,7 +67,7 @@ class YouTubeApiClient(
     }
 
     fun getConfiguredApiKey(): String? {
-        return if (isApiKeyConfigured()) BuildConfig.YOUTUBE_API_KEY.trim() else null
+        return if (isApiKeyConfigured()) resolveRawKey() else null
     }
 
     /**
