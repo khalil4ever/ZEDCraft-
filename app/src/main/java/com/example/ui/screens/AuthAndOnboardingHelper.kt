@@ -6,41 +6,29 @@ import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.TrendingUp
-import com.example.ui.components.ZedButton as Button
-import androidx.compose.material3.ButtonDefaults
-import com.example.ui.components.ZedCard as Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.example.ui.components.ZedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -54,10 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -65,13 +50,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.R
-import com.example.ui.components.ZedAuroraPillButton
-import com.example.ui.components.ZedAuroraPillStyle
-import com.example.ui.components.ZedEyebrow
-import com.example.ui.components.ZedMeshPreset
-import com.example.ui.components.ZedMeshSquircleBadge
-import com.example.ui.components.zedBorderBeam
-import com.example.ui.components.zedSpotlight
+import com.example.ui.components.ZedCleanCard
+import com.example.ui.components.ZedLayout
+import com.example.ui.components.ZedPrimaryPill
 import com.example.ui.theme.*
 import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
@@ -244,411 +225,179 @@ fun OnboardingAndConnectScreen(
     onConnectPublicChannel: (String) -> Unit,
     onDismissOnboarding: () -> Unit
 ) {
+    val colors = ZedTheme.colors
     var channelQuery by remember { mutableStateOf("") }
     var inlineValidationError by remember { mutableStateOf<String?>(null) }
+    var showPublicLookup by remember { mutableStateOf(false) }
 
     val launchOAuth = rememberYouTubeOAuthLauncher(
         onAuthorized = onConnectOAuth,
         onError = onOAuthError
     )
 
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = ZedLayout.ScreenHorizontal, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        // Ambient Soft Glowing Corner Orbs (matching Image 1's visual atmosphere in #007E08 & #D9FF00)
-        Box(
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // Protected Brand Asset: Original ZEDCraft Logo
+        Image(
+            painter = painterResource(id = R.drawable.ic_zedcraft_logo),
+            contentDescription = "ZEDCraft Logo",
             modifier = Modifier
-                .size(220.dp)
-                .align(Alignment.TopStart)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            com.example.ui.theme.ZedBrandKellyGreen.copy(alpha = 0.28f),
-                            ZedCyanPrimary.copy(alpha = 0.08f),
-                            Color.Transparent
-                        )
-                    )
-                )
-        )
-        Box(
-            modifier = Modifier
-                .size(240.dp)
-                .align(Alignment.BottomEnd)
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            com.example.ui.theme.ZedBrandKellyGreen.copy(alpha = 0.26f),
-                            ZedCyanPrimary.copy(alpha = 0.09f),
-                            Color.Transparent
-                        )
-                    )
-                )
+                .size(88.dp)
+                .clip(RoundedCornerShape(24.dp))
         )
 
-        Column(
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Text(
+            text = "Welcome to ZEDCraft",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.ExtraBold,
+            color = colors.textPrimary,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "Connect your YouTube channel to score videos, optimize metadata, and grow faster.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 12.dp)
+        )
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+        // Single primary action on screen
+        ZedPrimaryPill(
+            text = "Connect YouTube Channel",
+            icon = Icons.Default.PlayArrow,
+            onClick = launchOAuth,
+            enabled = !isLoading,
+            isLoading = isLoading,
             modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Protected Brand Asset: Original ZEDCraft Logo with original colors
-            Box(
-                modifier = Modifier
-                    .size(104.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                Color(0xFF00E5FF).copy(alpha = 0.25f),
-                                Color(0xFF8B5CF6).copy(alpha = 0.25f)
-                            )
-                        )
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_zedcraft_logo),
-                    contentDescription = "ZEDCraft Logo",
-                    modifier = Modifier
-                        .size(90.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                )
-            }
+                .fillMaxWidth()
+                .testTag("oauth_connect_button")
+        )
 
-            Spacer(modifier = Modifier.height(18.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
-            Text(
-                text = "Welcome to ZEDCraft",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = com.example.ui.theme.ZedTextPrimary
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Connect your channel to score, optimize & grow",
-                style = MaterialTheme.typography.bodyMedium,
-                color = ZedTextSecondary
-            )
+        // Progressive disclosure for secondary public channel lookup
+        Text(
+            text = if (showPublicLookup) "Hide public channel lookup" else "Or inspect a public @handle",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = colors.textSecondary,
+            modifier = Modifier
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { showPublicLookup = !showPublicLookup }
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        )
 
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // Primary Option: Connect YouTube Channel via OAuth 2.0 (2026 flagship card + capsule CTA)
-            val oauthShape = RoundedCornerShape(24.dp)
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .zedBorderBeam(shape = oauthShape, width = 1.5.dp, durationMs = 5000),
-                shape = oauthShape,
-                colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedGlassBorderStrong.copy(alpha = 0.7f))
-            ) {
-                Column(
-                    modifier = Modifier
-                        .zedSpotlight(ZedCyanPrimary, radiusFraction = 0.9f, alpha = if (ZedTheme.colors.isDark) 0.14f else 0.08f)
-                        .padding(18.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        ZedMeshSquircleBadge(
-                            preset = ZedMeshPreset.CRIMSON_EMBER,
-                            icon = Icons.Default.PlayArrow,
-                            contentDescription = "Connect YouTube Channel",
-                            size = 46.dp,
-                            iconSize = 22.dp,
-                            cornerRadius = 15.dp
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            ZedEyebrow(text = "RECOMMENDED • FULL LIVE STUDIO", color = ZedCyanPrimary)
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = "Connect Your YouTube Channel",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = ZedTextPrimary
-                            )
-                            Text(
-                                text = "Load your uploaded videos, get Smart Suggestions, and apply changes live to YouTube.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ZedTextSecondary
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Image-2 Luminous Aurora Glow Pill CTA
-                    ZedAuroraPillButton(
-                        text = "Connect YouTube Channel",
-                        onClick = launchOAuth,
-                        enabled = !isLoading,
-                        isLoading = isLoading,
-                        style = ZedAuroraPillStyle.CRIMSON_GLOW,
-                        trailingIcon = Icons.Default.CheckCircle,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("oauth_connect_button")
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Tracked Section Divider (matching Image 1's "OR CONTINUE WITH" divider)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(1.dp)
-                        .background(ZedCardBorder)
-                )
-                Text(
-                    text = "  OR INSPECT PUBLIC CHANNEL  ",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = ZedTextMuted
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(1.dp)
-                        .background(ZedCardBorder)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Secondary Option: Public Channel Lookup (Image 1 frosted input field style)
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedCardBorder)
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    OutlinedTextField(
-                        value = channelQuery,
-                        onValueChange = {
-                            channelQuery = it
-                            inlineValidationError = null
-                        },
-                        placeholder = {
-                            Text(
-                                text = "@handle, Channel ID (UC...), or video URL",
-                                color = ZedTextMuted
-                            )
-                        },
-                        singleLine = true,
-                        leadingIcon = {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Channel Input",
-                                tint = ZedCyanPrimary
-                            )
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("channel_lookup_input"),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = ZedCyanPrimary,
-                            unfocusedBorderColor = ZedCardBorder,
-                            focusedContainerColor = ZedDarkBackground.copy(alpha = 0.65f),
-                            unfocusedContainerColor = ZedDarkBackground.copy(alpha = 0.65f)
-                        )
-                    )
-
-                    if (inlineValidationError != null) {
-                        Spacer(modifier = Modifier.height(6.dp))
+        AnimatedVisibility(visible = showPublicLookup) {
+            ZedCleanCard(modifier = Modifier.padding(top = 12.dp)) {
+                OutlinedTextField(
+                    value = channelQuery,
+                    onValueChange = {
+                        channelQuery = it
+                        inlineValidationError = null
+                    },
+                    placeholder = {
                         Text(
-                            text = inlineValidationError!!,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ZedAmberWarning
+                            text = "@handle, Channel ID, or video URL",
+                            color = colors.textMuted
                         )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Button(
-                        onClick = {
-                            val trimmed = channelQuery.trim()
-                            if (trimmed.length < 2) {
-                                inlineValidationError = "Please enter a valid @handle, Channel ID, or YouTube URL."
-                            } else {
-                                onConnectPublicChannel(trimmed)
-                            }
-                        },
-                        enabled = !isLoading,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .testTag("connect_public_channel_button"),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = com.example.ui.theme.ZedBrandKellyGreen,
-                            contentColor = com.example.ui.theme.ZedTextPrimary
+                    },
+                    singleLine = true,
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Channel Input",
+                            tint = colors.textSecondary
                         )
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = com.example.ui.theme.ZedTextPrimary
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text("Loading Channel Data...")
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Link,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Audit Public Channel",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("channel_lookup_input"),
+                    shape = RoundedCornerShape(14.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = colors.accentPrimary,
+                        unfocusedBorderColor = colors.border,
+                        focusedContainerColor = colors.elevated,
+                        unfocusedContainerColor = colors.elevated
+                    )
+                )
 
-            if (!errorMessage.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.14f),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
-                ) {
+                if (inlineValidationError != null) {
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = errorMessage,
+                        text = inlineValidationError!!,
                         style = MaterialTheme.typography.bodySmall,
-                        color = ZedCoralError,
-                        modifier = Modifier.padding(14.dp)
+                        color = colors.warning
                     )
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                ZedPrimaryPill(
+                    text = "Audit Public Channel",
+                    icon = Icons.Default.Link,
+                    enabled = !isLoading,
+                    isLoading = isLoading,
+                    onClick = {
+                        val trimmed = channelQuery.trim()
+                        if (trimmed.length < 2) {
+                            inlineValidationError = "Enter a valid @handle, Channel ID, or YouTube URL."
+                        } else {
+                            onConnectPublicChannel(trimmed)
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("connect_public_channel_button")
+                )
             }
+        }
 
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // 3 Squircle Feature Tiles (matching Image 1's 3 bottom squircle tiles)
-            Row(
+        if (!errorMessage.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Surface(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                PillarBadge(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.AutoAwesome,
-                    title = "1-Tap Apply",
-                    subtitle = "Live Video Edits",
-                    accent = ZedCyanPrimary
-                )
-                PillarBadge(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.Analytics,
-                    title = "My Videos",
-                    subtitle = "Audit & Score",
-                    accent = ZedPurpleAccent
-                )
-                PillarBadge(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Default.TrendingUp,
-                    title = "ZD Coach",
-                    subtitle = "Growth Strategy",
-                    accent = ZedEmeraldSuccess
-                )
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            OutlinedButton(
-                onClick = onDismissOnboarding,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("skip_onboarding_button"),
-                shape = RoundedCornerShape(24.dp),
-                border = BorderStroke(1.dp, ZedCardBorder)
+                shape = RoundedCornerShape(14.dp),
+                color = MaterialTheme.colorScheme.error.copy(alpha = 0.12f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
             ) {
                 Text(
-                    text = "Explore Optimize, Research & ZD Tools First",
-                    color = ZedTextSecondary,
-                    fontWeight = FontWeight.SemiBold
+                    text = errorMessage,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.error,
+                    modifier = Modifier.padding(14.dp)
                 )
             }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text(
-                text = "SCORE  •  OPTIMIZE  •  GROW TOGETHER",
-                style = MaterialTheme.typography.labelSmall,
-                color = ZedTextMuted,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
         }
-    }
-}
 
-@Composable
-private fun PillarBadge(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    accent: Color
-) {
-    val colors = ZedTheme.colors
-    Surface(
-        modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .border(1.dp, colors.border, RoundedCornerShape(20.dp)),
-        color = colors.elevated
-    ) {
-        Column(
-            modifier = Modifier.padding(vertical = 14.dp, horizontal = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(accent.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = accent,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = colors.textPrimary,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.labelSmall,
-                color = colors.textMuted,
-                textAlign = TextAlign.Center
-            )
-        }
+        Spacer(modifier = Modifier.height(20.dp))
+
+        Text(
+            text = "Continue without connecting",
+            style = MaterialTheme.typography.labelMedium,
+            color = colors.textMuted,
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onDismissOnboarding)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .testTag("skip_onboarding_button")
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }

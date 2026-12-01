@@ -56,6 +56,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import com.example.ui.components.ZedIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -94,15 +95,22 @@ import com.example.R
 import com.example.data.local.ChecklistItemEntity
 import com.example.data.local.SavedIdeaEntity
 import com.example.data.remote.YouTubeApiClient
+import androidx.compose.animation.AnimatedVisibility
 import com.example.ui.components.AnimatedScoreRing
 import com.example.ui.components.SubScoreBar
 import com.example.ui.components.ZedAiEngineSetupCard
 import com.example.ui.components.ZedAnimatedCounter
+import com.example.ui.components.ZedCleanCard
 import com.example.ui.components.ZedDonutChart
 import com.example.ui.components.ZedDonutSegment
 import com.example.ui.components.ZedEyebrow
+import com.example.ui.components.ZedGroupedListCard
+import com.example.ui.components.ZedGroupedListRow
+import com.example.ui.components.ZedLayout
 import com.example.ui.components.ZedMeshPreset
 import com.example.ui.components.ZedMeshSquircleBadge
+import com.example.ui.components.ZedMinimalSectionTitle
+import com.example.ui.components.ZedPrimaryPill
 import com.example.ui.components.ZedSegmentedMeter
 import com.example.ui.components.ZedSparklineChart
 import com.example.ui.components.ZdMarkdownMessage
@@ -125,6 +133,10 @@ fun ProfileScreen(
 ) {
     val colors = ZedTheme.colors
     val context = LocalContext.current
+    var showAiEnginePanel by remember { mutableStateOf(false) }
+    var showUpdatesPanel by remember { mutableStateOf(false) }
+    var showBackdropIntensity by remember { mutableStateOf(false) }
+
     val launchOAuth = rememberYouTubeOAuthLauncher(
         onAuthorized = { token -> viewModel.connectWithOAuthToken(token) },
         onError = { msg -> viewModel.setOAuthError(msg) }
@@ -134,322 +146,284 @@ fun ProfileScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        contentPadding = PaddingValues(
+            start = ZedLayout.ScreenHorizontal,
+            end = ZedLayout.ScreenHorizontal,
+            top = 12.dp,
+            bottom = 120.dp
+        ),
+        verticalArrangement = Arrangement.spacedBy(ZedLayout.SectionGap)
     ) {
-        // Connected Channel Card
+        // 1. Minimal Channel Identity Card (1 primary CTA + quiet secondary text action)
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.card),
-                border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.4f))
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    val ch = uiState.activeChannel
-                    if (ch != null) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(
-                                model = ch.thumbnailUrl,
-                                contentDescription = ch.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(60.dp)
-                                    .clip(CircleShape)
-                                    .background(ZedDarkSurfaceElevated)
+            ZedCleanCard {
+                val ch = uiState.activeChannel
+                if (ch != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AsyncImage(
+                            model = ch.thumbnailUrl,
+                            contentDescription = ch.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(colors.elevated)
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = ch.title,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            Spacer(modifier = Modifier.width(14.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = ch.title,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "${ch.handle} • ${YouTubeApiClient.formatCompact(ch.subscriberCount)} subscribers",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = ZedCyanPrimary
-                                )
-                                Text(
-                                    text = if (ch.isOAuthMine) {
-                                        "Connected via YouTube Account • Live Video Updates Enabled"
-                                    } else {
-                                        "Public Channel Mode • Connect account to apply live video edits"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = if (ch.isOAuthMine) ZedEmeraldSuccess else ZedTextMuted
-                                )
-                            }
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "${ch.handle} · ${YouTubeApiClient.formatCompact(ch.subscriberCount)} subscribers",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = if (ch.isOAuthMine) "Live YouTube edits enabled" else "Public lookup mode",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = if (ch.isOAuthMine) colors.success else colors.textMuted
+                            )
                         }
-                        Spacer(modifier = Modifier.height(14.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton(
-                                onClick = { viewModel.refreshActiveChannel() },
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    if (ch.isOAuthMine) {
+                        ZedPrimaryPill(
+                            text = "Sync Channel",
+                            icon = Icons.Default.CloudSync,
+                            onClick = { viewModel.refreshActiveChannel() },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("profile_sync_channel_button")
+                        )
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "Disconnect channel",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.textMuted,
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("profile_sync_channel_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.5f))
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.CloudSync,
-                                    contentDescription = null,
-                                    tint = ZedCyanPrimary,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Refresh Videos", color = ZedCyanPrimary)
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    viewModel.disconnectChannel()
-                                    ZedToast.makeText(context, "YouTube channel disconnected", ZedToast.LENGTH_SHORT).show()
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("profile_disconnect_channel_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, ZedCoralError.copy(alpha = 0.5f))
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.LinkOff,
-                                    contentDescription = null,
-                                    tint = ZedCoralError,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Disconnect channel", color = ZedCoralError)
-                            }
-                        }
-                        if (!ch.isOAuthMine) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Button(
-                                onClick = launchOAuth,
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = ZedCyanPrimary,
-                                    contentColor = ZedOnAccent
-                                )
-                            ) {
-                                Text(
-                                    text = "Connect YouTube Channel for Live Video Edits",
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        viewModel.disconnectChannel()
+                                        ZedToast.makeText(context, "YouTube channel disconnected", ZedToast.LENGTH_SHORT).show()
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .testTag("profile_disconnect_channel_button")
+                            )
                         }
                     } else {
-                        Text(
-                            text = "No YouTube Channel Connected",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                        ZedPrimaryPill(
+                            text = "Connect for Live Edits",
+                            icon = Icons.Default.PlayArrow,
+                            onClick = launchOAuth,
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Connect your YouTube channel to load your uploaded videos and apply optimized titles, descriptions, tags, and thumbnails directly to YouTube.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ZedTextSecondary
-                        )
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(
-                                onClick = launchOAuth,
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Refresh videos",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.textSecondary,
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("profile_connect_youtube_button"),
-                                shape = RoundedCornerShape(12.dp),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = ZedCyanPrimary,
-                                    contentColor = ZedOnAccent
-                                )
-                            ) {
-                                Text("Connect YouTube Channel", fontWeight = FontWeight.Bold)
-                            }
-                            OutlinedButton(
-                                onClick = { viewModel.setShowOnboardingSheet(true) },
-                                shape = RoundedCornerShape(12.dp),
-                                border = BorderStroke(1.dp, ZedCardBorder)
-                            ) {
-                                Text("Public Lookup", color = ZedTextSecondary)
-                            }
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { viewModel.refreshActiveChannel() }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .testTag("profile_sync_channel_button")
+                            )
+                            Text(
+                                text = "Disconnect",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = colors.textMuted,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable {
+                                        viewModel.disconnectChannel()
+                                        ZedToast.makeText(context, "YouTube channel disconnected", ZedToast.LENGTH_SHORT).show()
+                                    }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp)
+                                    .testTag("profile_disconnect_channel_button")
+                            )
                         }
+                    }
+                } else {
+                    Text(
+                        text = "No channel connected",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = colors.textPrimary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Connect your YouTube channel to load your videos and publish edits live.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    ZedPrimaryPill(
+                        text = "Connect YouTube Channel",
+                        icon = Icons.Default.PlayArrow,
+                        onClick = launchOAuth,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_connect_youtube_button")
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "Or look up a public @handle",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.textSecondary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { viewModel.setShowOnboardingSheet(true) }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        )
                     }
                 }
             }
         }
 
-        // Creator Power Tools Suite
+        // 2. Studio Tools (single grouped list card)
         item {
-            Text(
-                text = "Creator Power Tools",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ZedMinimalSectionTitle(title = "Studio Tools")
+                ZedGroupedListCard {
+                    ZedGroupedListRow(
+                        title = "Channel Health & Policy",
+                        subtitle = "Health score, schedule & YPP compliance",
+                        icon = Icons.Default.HealthAndSafety,
+                        onClick = { viewModel.openDetailScreen(DetailDestination.ChannelHealthAudit) }
+                    )
+                    ZedGroupedListRow(
+                        title = "Revenue & Sponsor Calculator",
+                        subtitle = "AdSense RPM, Shorts & sponsor pricing",
+                        icon = Icons.Default.AttachMoney,
+                        onClick = { viewModel.openDetailScreen(DetailDestination.RevenueAndSponsorCalculator) }
+                    )
+                    ZedGroupedListRow(
+                        title = "Launch & YPP Checklist",
+                        subtitle = "Pre-publish & monetization milestones",
+                        icon = Icons.Default.Checklist,
+                        trailingText = "$checklistCompletedCount/$checklistTotalCount",
+                        onClick = { viewModel.openDetailScreen(DetailDestination.LaunchChecklist) }
+                    )
+                    ZedGroupedListRow(
+                        title = "Saved Ideas Vault",
+                        subtitle = "Saved titles, scripts, hooks & packs",
+                        icon = Icons.Default.Bookmark,
+                        trailingText = "$savedIdeasCount",
+                        showDivider = false,
+                        onClick = { viewModel.openDetailScreen(DetailDestination.SavedVault) }
+                    )
+                }
+            }
         }
 
+        // 3. AI & Updates (progressive disclosure — expands cleanly on tap)
         item {
-            ProfileNavRow(
-                icon = Icons.Default.HealthAndSafety,
-                title = "Channel Health & Policy Audit",
-                subtitle = "360° health score, upload schedule & YPP compliance",
-                accent = ZedEmeraldSuccess,
-                onClick = { viewModel.openDetailScreen(DetailDestination.ChannelHealthAudit) }
-            )
-        }
-
-        item {
-            ProfileNavRow(
-                icon = Icons.Default.AttachMoney,
-                title = "Revenue & Sponsor Deal Calculator",
-                subtitle = "Estimate AdSense RPM, Shorts revenue & sponsor deal pricing",
-                accent = ZedAmberWarning,
-                onClick = { viewModel.openDetailScreen(DetailDestination.RevenueAndSponsorCalculator) }
-            )
-        }
-
-        item {
-            ProfileNavRow(
-                icon = Icons.Default.Checklist,
-                title = "Pre-Publish & YPP Growth Checklists",
-                subtitle = "$checklistCompletedCount of $checklistTotalCount creator milestones completed",
-                accent = ZedCyanPrimary,
-                onClick = { viewModel.openDetailScreen(DetailDestination.LaunchChecklist) }
-            )
-        }
-
-        item {
-            ProfileNavRow(
-                icon = Icons.Default.Bookmark,
-                title = "Saved Ideas & Templates Vault",
-                subtitle = "$savedIdeasCount saved titles, scripts, hooks & keyword packs",
-                accent = ZedPurpleAccent,
-                onClick = { viewModel.openDetailScreen(DetailDestination.SavedVault) }
-            )
-        }
-
-        // App Updates Card (In-App Auto-Update)
-        item {
-            Text(
-                text = "App Updates",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.card),
-                border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.35f))
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Box(
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(colors.accentPrimary.copy(alpha = 0.14f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.SystemUpdateAlt,
-                                    contentDescription = "App Updates",
-                                    tint = colors.accentPrimary,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = "ZEDCraft App Updates",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary
-                                )
-                                Text(
-                                    text = "Installed: v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary
-                                )
-                            }
-                        }
-
-                        Button(
-                            onClick = { viewModel.checkForGitHubUpdates(isSilent = false) },
-                            enabled = !uiState.isCheckingUpdate && !uiState.isDownloadingUpdate,
-                            modifier = Modifier.testTag("check_github_updates_button"),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = colors.accentPrimary,
-                                contentColor = colors.onAccentPrimary
-                            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ZedMinimalSectionTitle(title = "AI & Updates")
+                ZedGroupedListCard {
+                    ZedGroupedListRow(
+                        title = "2026 Free AI Engine",
+                        subtitle = uiState.activeAiModelName,
+                        icon = Icons.Default.AutoAwesome,
+                        trailingText = if (uiState.isAiKeyConfigured) "Active" else "Setup",
+                        trailingColor = if (uiState.isAiKeyConfigured) colors.success else colors.accentPrimary,
+                        onClick = { showAiEnginePanel = !showAiEnginePanel }
+                    )
+                    AnimatedVisibility(visible = showAiEnginePanel) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 12.dp)
                         ) {
-                            if (uiState.isCheckingUpdate) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = colors.onAccentPrimary
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Checking...", style = MaterialTheme.typography.labelMedium)
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Check Updates",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
+                            ZedAiEngineSetupCard(
+                                isAiKeyConfigured = uiState.isAiKeyConfigured,
+                                hasCustomAiKey = uiState.hasCustomAiKey,
+                                selectedModelId = uiState.selectedAiModelId,
+                                activeModelName = uiState.activeAiModelName,
+                                activeProviderLabel = uiState.activeAiProviderLabel,
+                                isTestingConnection = uiState.isTestingAiConnection,
+                                connectionTestResult = uiState.aiConnectionTestResult,
+                                onSelectModel = { viewModel.selectAiModel(it) },
+                                onSaveApiKey = { viewModel.saveCustomAiApiKey(it) },
+                                onClearCustomKey = { viewModel.clearCustomAiApiKey() },
+                                onTestConnection = { viewModel.testAiConnection() }
+                            )
                         }
                     }
 
                     val rel = uiState.githubReleaseInfo
-                    if (rel != null) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            color = colors.elevated,
-                            border = BorderStroke(
-                                1.dp,
-                                if (rel.isUpdateAvailable) colors.success.copy(alpha = 0.5f) else colors.border
-                            )
+                    val updateTrailing = when {
+                        uiState.isCheckingUpdate -> "Checking…"
+                        rel?.isUpdateAvailable == true -> "Update"
+                        rel != null -> "Up to date"
+                        else -> "Check"
+                    }
+                    ZedGroupedListRow(
+                        title = "App Updates",
+                        subtitle = "v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
+                        icon = Icons.Default.SystemUpdateAlt,
+                        trailingText = updateTrailing,
+                        trailingColor = if (rel?.isUpdateAvailable == true) colors.success else colors.accentPrimary,
+                        showDivider = showUpdatesPanel || rel != null || !uiState.updateCheckError.isNullOrBlank(),
+                        modifier = Modifier.testTag("check_github_updates_button"),
+                        onClick = {
+                            showUpdatesPanel = true
+                            if (!uiState.isCheckingUpdate && !uiState.isDownloadingUpdate) {
+                                viewModel.checkForGitHubUpdates(isSilent = false)
+                            }
+                        }
+                    )
+
+                    AnimatedVisibility(
+                        visible = showUpdatesPanel || rel != null || !uiState.updateCheckError.isNullOrBlank()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Column(modifier = Modifier.padding(14.dp)) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = rel.releaseTitle,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (rel.isUpdateAvailable) colors.success else colors.textPrimary,
-                                        modifier = Modifier.weight(1f),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                            if (uiState.isCheckingUpdate) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = colors.accentPrimary
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Spacer(modifier = Modifier.width(10.dp))
                                     Text(
-                                        text = if (rel.isUpdateAvailable) "UPDATE AVAILABLE" else "UP TO DATE",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = if (rel.isUpdateAvailable) colors.success else colors.accentPrimary
+                                        text = "Checking GitHub releases…",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = colors.textSecondary
                                     )
                                 }
-                                Spacer(modifier = Modifier.height(6.dp))
+                            }
+                            if (rel != null) {
+                                Text(
+                                    text = rel.releaseTitle,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (rel.isUpdateAvailable) colors.success else colors.textPrimary
+                                )
                                 Text(
                                     text = rel.releaseNotes,
                                     style = MaterialTheme.typography.bodySmall,
@@ -458,128 +432,71 @@ fun ProfileScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 if (rel.isUpdateAvailable && !rel.apkDownloadUrl.isNullOrBlank()) {
-                                    Spacer(modifier = Modifier.height(10.dp))
-                                    Button(
-                                        onClick = { viewModel.startInAppUpdateDownload() },
+                                    ZedPrimaryPill(
+                                        text = "Update Now (${rel.latestTag})",
+                                        icon = Icons.Default.SystemUpdateAlt,
                                         enabled = !uiState.isDownloadingUpdate,
+                                        isLoading = uiState.isDownloadingUpdate,
+                                        onClick = { viewModel.startInAppUpdateDownload() },
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .testTag("profile_install_update_now_button"),
-                                        shape = RoundedCornerShape(12.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = colors.success,
-                                            contentColor = colors.onAccentPrimary
-                                        )
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.SystemUpdateAlt,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "Update Now (${rel.latestTag})",
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
+                                            .testTag("profile_install_update_now_button")
+                                    )
                                 }
                             }
+                            if (!uiState.updateCheckError.isNullOrBlank()) {
+                                Text(
+                                    text = uiState.updateCheckError,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = colors.warning
+                                )
+                            }
                         }
-                    }
-
-                    if (!uiState.updateCheckError.isNullOrBlank()) {
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = uiState.updateCheckError,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.warning
-                        )
                     }
                 }
             }
         }
 
-        // Settings, Credits & Legal
+        // 4. Preferences & About (single grouped list card)
         item {
-            Text(
-                text = "About & Preferences",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = colors.textPrimary
-            )
-        }
-
-        item {
-            ProfileNavRow(
-                icon = Icons.Default.Info,
-                title = "Credits",
-                subtitle = "About ZEDCraft & Timothy Khalil Tembo",
-                accent = colors.accentPrimary,
-                onClick = { viewModel.openDetailScreen(DetailDestination.Credits) }
-            )
-        }
-
-        // 2026 Free AI Engine & API Key Manager
-        item {
-            ZedAiEngineSetupCard(
-                isAiKeyConfigured = uiState.isAiKeyConfigured,
-                hasCustomAiKey = uiState.hasCustomAiKey,
-                selectedModelId = uiState.selectedAiModelId,
-                activeModelName = uiState.activeAiModelName,
-                activeProviderLabel = uiState.activeAiProviderLabel,
-                isTestingConnection = uiState.isTestingAiConnection,
-                connectionTestResult = uiState.aiConnectionTestResult,
-                onSelectModel = { viewModel.selectAiModel(it) },
-                onSaveApiKey = { viewModel.saveCustomAiApiKey(it) },
-                onClearCustomKey = { viewModel.clearCustomAiApiKey() },
-                onTestConnection = { viewModel.testAiConnection() }
-            )
-        }
-
-        item {
-            ProfileNavRow(
-                icon = Icons.Default.Policy,
-                title = "Privacy Policy & YouTube Terms",
-                subtitle = "Data protection, local undo backups & official terms",
-                accent = colors.success,
-                meshPreset = ZedMeshPreset.EMERALD_GLOW,
-                onClick = { viewModel.openDetailScreen(DetailDestination.PrivacyAndTerms) }
-            )
-        }
-
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = colors.card),
-                border = BorderStroke(1.dp, colors.borderStrong.copy(alpha = 0.7f))
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    ZedEyebrow(text = "APPEARANCE & CYBER THEME", color = colors.accentPrimary)
-                    Spacer(modifier = Modifier.height(10.dp))
+            val intensityLabel = when (uiState.backdropIntensity) {
+                0 -> "Subtle"
+                2 -> "Vivid"
+                else -> "Balanced"
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                ZedMinimalSectionTitle(title = "Preferences")
+                ZedGroupedListCard {
+                    // Dark mode toggle row
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.DarkMode,
-                                contentDescription = "Dark Theme",
-                                tint = colors.accentPrimary
+                                contentDescription = "Dark Mode",
+                                tint = colors.textSecondary,
+                                modifier = Modifier.size(20.dp)
                             )
-                            Spacer(modifier = Modifier.width(12.dp))
+                            Spacer(modifier = Modifier.width(14.dp))
                             Column {
                                 Text(
-                                    text = "Nexora Obsidian Dark Mode",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
+                                    text = "Dark Mode",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
                                     color = colors.textPrimary
                                 )
                                 Text(
-                                    text = "High-contrast frosted glass studio theme",
+                                    text = "Obsidian dark studio interface",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = colors.textSecondary
+                                    color = colors.textMuted
                                 )
                             }
                         }
@@ -593,29 +510,46 @@ fun ProfileScreen(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(
+                        color = colors.border.copy(alpha = 0.6f),
+                        thickness = 0.8.dp,
+                        modifier = Modifier.padding(start = 50.dp)
+                    )
 
+                    // Theme backdrop toggle + tap to adjust intensity
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = uiState.isBackdropEnabled) {
+                                showBackdropIntensity = !showBackdropIntensity
+                            }
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 34.dp)
+                        ) {
                             Text(
-                                text = "Living Cyber Backdrop",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
+                                text = "Theme Backdrop",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
                                 color = colors.textPrimary
                             )
                             Text(
-                                text = "Subtle drifting theme artwork behind frosted cards",
+                                text = if (uiState.isBackdropEnabled) "$intensityLabel · Tap to adjust" else "Off",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = colors.textSecondary
+                                color = colors.textMuted
                             )
                         }
                         Switch(
                             checked = uiState.isBackdropEnabled,
-                            onCheckedChange = { viewModel.toggleBackdrop(it) },
+                            onCheckedChange = {
+                                viewModel.toggleBackdrop(it)
+                                if (!it) showBackdropIntensity = false
+                            },
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = colors.onAccentPrimary,
                                 checkedTrackColor = colors.accentPrimary
@@ -623,10 +557,11 @@ fun ProfileScreen(
                         )
                     }
 
-                    if (uiState.isBackdropEnabled) {
-                        Spacer(modifier = Modifier.height(10.dp))
+                    AnimatedVisibility(visible = uiState.isBackdropEnabled && showBackdropIntensity) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 50.dp, end = 16.dp, bottom = 12.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             listOf(0 to "Subtle", 1 to "Balanced", 2 to "Vivid").forEach { (level, label) ->
@@ -634,10 +569,10 @@ fun ProfileScreen(
                                 Surface(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
+                                        .clip(RoundedCornerShape(10.dp))
                                         .clickable { viewModel.setBackdropIntensity(level) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = if (selected) colors.accentPrimary.copy(alpha = 0.18f) else colors.elevated,
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) colors.accentPrimary.copy(alpha = 0.16f) else colors.elevated,
                                     border = BorderStroke(
                                         1.dp,
                                         if (selected) colors.accentPrimary else colors.border
@@ -646,7 +581,7 @@ fun ProfileScreen(
                                     Text(
                                         text = label,
                                         style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                         color = if (selected) colors.accentPrimary else colors.textSecondary,
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.padding(vertical = 8.dp)
@@ -656,82 +591,36 @@ fun ProfileScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    HorizontalDivider(
+                        color = colors.border.copy(alpha = 0.6f),
+                        thickness = 0.8.dp,
+                        modifier = Modifier.padding(start = 50.dp)
+                    )
 
-                    OutlinedButton(
+                    ZedGroupedListRow(
+                        title = "Clear Offline Cache",
+                        subtitle = "Refresh stored video and channel lookups",
+                        icon = Icons.Default.Delete,
+                        showChevron = false,
                         onClick = {
                             viewModel.clearRoomCache()
                             ZedToast.makeText(context, "Offline cache refreshed", ZedToast.LENGTH_SHORT).show()
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, colors.border)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Delete,
-                            contentDescription = null,
-                            tint = colors.textSecondary,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Clear Cached Video Lookups", color = colors.textSecondary)
-                    }
+                        }
+                    )
+                    ZedGroupedListRow(
+                        title = "Credits & About ZEDCraft",
+                        subtitle = "Timothy Khalil Tembo · Creator Studio",
+                        icon = Icons.Default.Info,
+                        onClick = { viewModel.openDetailScreen(DetailDestination.Credits) }
+                    )
+                    ZedGroupedListRow(
+                        title = "Privacy Policy & Terms",
+                        subtitle = "Data protection, local undo & YouTube terms",
+                        icon = Icons.Default.Policy,
+                        showDivider = false,
+                        onClick = { viewModel.openDetailScreen(DetailDestination.PrivacyAndTerms) }
+                    )
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProfileNavRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    accent: Color,
-    meshPreset: ZedMeshPreset? = null,
-    onClick: () -> Unit
-) {
-    val colors = ZedTheme.colors
-    val resolvedPreset = meshPreset ?: when {
-        accent == colors.success -> ZedMeshPreset.EMERALD_GLOW
-        accent == colors.warning -> ZedMeshPreset.VOLT_INDIGO
-        accent == colors.accentSecondary -> ZedMeshPreset.ORCHID_HALO
-        else -> ZedMeshPreset.CRIMSON_EMBER
-    }
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.card),
-        border = BorderStroke(1.dp, colors.borderStrong.copy(alpha = 0.65f))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ZedMeshSquircleBadge(
-                preset = resolvedPreset,
-                icon = icon,
-                contentDescription = title,
-                size = 44.dp,
-                iconSize = 21.dp,
-                cornerRadius = 14.dp
-            )
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.textPrimary
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.textSecondary
-                )
             }
         }
     }
@@ -954,7 +843,7 @@ fun VideoDeepAnalyzerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
+        contentPadding = PaddingValues(start = ZedLayout.ScreenHorizontal, end = ZedLayout.ScreenHorizontal, top = 16.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -1445,7 +1334,7 @@ fun ChannelHealthAuditScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 44.dp),
+        contentPadding = PaddingValues(start = ZedLayout.ScreenHorizontal, end = ZedLayout.ScreenHorizontal, top = 16.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (health == null) {
@@ -1644,7 +1533,7 @@ fun RevenueAndSponsorCalculatorScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 44.dp),
+        contentPadding = PaddingValues(start = ZedLayout.ScreenHorizontal, end = ZedLayout.ScreenHorizontal, top = 16.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
@@ -1862,7 +1751,7 @@ fun LaunchChecklistScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 44.dp),
+        contentPadding = PaddingValues(start = ZedLayout.ScreenHorizontal, end = ZedLayout.ScreenHorizontal, top = 16.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -1983,7 +1872,7 @@ fun SavedVaultScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
+        contentPadding = PaddingValues(start = ZedLayout.ScreenHorizontal, end = ZedLayout.ScreenHorizontal, top = 16.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (savedIdeas.isEmpty()) {
@@ -2084,7 +1973,7 @@ fun PrivacyAndTermsScreen() {
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
+        contentPadding = PaddingValues(start = ZedLayout.ScreenHorizontal, end = ZedLayout.ScreenHorizontal, top = 16.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {

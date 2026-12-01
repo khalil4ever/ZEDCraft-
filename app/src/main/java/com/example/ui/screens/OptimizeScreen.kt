@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -109,9 +110,15 @@ import com.example.data.local.VideoRevisionBackupEntity
 import com.example.data.remote.YouTubeApiClient
 import com.example.data.remote.YouTubeWriteOutcome
 import com.example.data.remote.YtVideoDetail
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import com.example.ui.components.AnimatedScoreRing
 import com.example.ui.components.ShimmerCardPlaceholder
+import com.example.ui.components.ZedCleanCard
+import com.example.ui.components.ZedEditorialTabBar
 import com.example.ui.components.ZedEyebrow
+import com.example.ui.components.ZedLayout
 import com.example.ui.components.ZedSegmentedMeter
 import com.example.ui.components.ZdMarkdownMessage
 import com.example.ui.components.stripMarkdownToCleanText
@@ -248,8 +255,13 @@ fun OptimizeScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(
+                start = ZedLayout.ScreenHorizontal,
+                end = ZedLayout.ScreenHorizontal,
+                top = 18.dp,
+                bottom = 44.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             // Target Video Picker ("My Videos") + Undo Restore Header
             item {
@@ -423,6 +435,7 @@ private fun LiveYouTubeWriteConfirmDialog(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TargetYouTubeVideoSelectorCard(
     videos: List<YtVideoDetail>,
@@ -434,113 +447,52 @@ private fun TargetYouTubeVideoSelectorCard(
     onConnectYouTube: () -> Unit,
     onRequestUndo: (YtVideoDetail, VideoRevisionBackupEntity) -> Unit
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-        border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.38f))
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    val colors = ZedTheme.colors
+    var showVideoPickerSheet by remember { mutableStateOf(false) }
+
+    if (showVideoPickerSheet && videos.isNotEmpty()) {
+        ModalBottomSheet(
+            onDismissRequest = { showVideoPickerSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = colors.card,
+            contentColor = colors.textPrimary
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = ZedLayout.ScreenHorizontal)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.VideoLibrary,
-                        contentDescription = null,
-                        tint = ZedCyanPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (videos.isNotEmpty()) {
-                            "My Videos • Pick a Video to Optimize"
-                        } else {
-                            "Connect Channel to Apply Changes to Your Videos"
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                if (selectedVideo != null && backup != null && isOAuthConnected) {
-                    OutlinedButton(
-                        onClick = { onRequestUndo(selectedVideo, backup) },
-                        enabled = !isApplying,
-                        modifier = Modifier
-                            .height(32.dp)
-                            .testTag("undo_restore_previous_button"),
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, ZedAmberWarning.copy(alpha = 0.65f)),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.History,
-                            contentDescription = "Undo / Restore previous",
-                            tint = ZedAmberWarning,
-                            modifier = Modifier.size(14.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Undo / Restore previous",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ZedAmberWarning,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            if (videos.isEmpty()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Sign in with your YouTube channel to load your uploaded videos and apply titles, descriptions, tags & thumbnails with 1 tap.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ZedTextSecondary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(modifier = Modifier.width(10.dp))
-                    Button(
-                        onClick = onConnectYouTube,
-                        shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = ZedCyanPrimary,
-                            contentColor = ZedOnAccent
-                        )
-                    ) {
-                        Text("Connect Channel", fontWeight = FontWeight.Bold)
-                    }
-                }
-            } else {
-                LazyRow(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(vertical = 2.dp)
+                Text(
+                    text = "Select Video to Optimize",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary
+                )
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 420.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     items(videos.take(20), key = { "picker_${it.videoId}" }) { vid ->
                         val isSelected = selectedVideo?.videoId == vid.videoId
                         Surface(
+                            onClick = {
+                                onSelectVideo(vid)
+                                showVideoPickerSheet = false
+                            },
                             modifier = Modifier
-                                .width(220.dp)
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable { onSelectVideo(vid) }
+                                .fillMaxWidth()
                                 .testTag("optimize_pick_video_${vid.videoId}"),
-                            color = if (isSelected) ZedCyanPrimary.copy(alpha = 0.16f) else ZedDarkSurfaceElevated,
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (isSelected) colors.elevated else colors.card,
                             border = BorderStroke(
                                 width = if (isSelected) 1.5.dp else 1.dp,
-                                color = if (isSelected) ZedCyanPrimary else ZedCardBorder
-                            ),
-                            shape = RoundedCornerShape(14.dp)
+                                color = if (isSelected) colors.accentPrimary else colors.border
+                            )
                         ) {
                             Row(
-                                modifier = Modifier.padding(8.dp),
+                                modifier = Modifier.padding(10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 AsyncImage(
@@ -548,24 +500,24 @@ private fun TargetYouTubeVideoSelectorCard(
                                     contentDescription = vid.title,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
-                                        .width(68.dp)
-                                        .height(40.dp)
+                                        .width(72.dp)
+                                        .height(42.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = vid.title,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = ZedTextPrimary,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = colors.textPrimary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${YouTubeApiClient.formatCompact(vid.viewCount)} views • Score ${vid.quickSeoScore}",
+                                        text = "${YouTubeApiClient.formatCompact(vid.viewCount)} views · Score ${vid.quickSeoScore}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (isSelected) ZedCyanPrimary else ZedTextSecondary,
+                                        color = if (isSelected) colors.accentPrimary else colors.textMuted,
                                         maxLines = 1
                                     )
                                 }
@@ -573,6 +525,114 @@ private fun TargetYouTubeVideoSelectorCard(
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // Compact 1-row active video selector bar (hides the 20-video list until tapped)
+    ZedCleanCard(
+        onClick = if (videos.isNotEmpty()) {
+            { showVideoPickerSheet = true }
+        } else {
+            onConnectYouTube
+        },
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (selectedVideo != null) {
+                AsyncImage(
+                    model = selectedVideo.thumbnailUrl,
+                    contentDescription = selectedVideo.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .width(56.dp)
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = selectedVideo.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.textPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${YouTubeApiClient.formatCompact(selectedVideo.viewCount)} views · Score ${selectedVideo.quickSeoScore}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.textMuted,
+                        maxLines = 1
+                    )
+                }
+                if (backup != null && isOAuthConnected) {
+                    Text(
+                        text = "Undo",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = colors.warning,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(enabled = !isApplying) { onRequestUndo(selectedVideo, backup) }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .testTag("undo_restore_previous_button")
+                    )
+                }
+                Text(
+                    text = "Switch",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.accentPrimary,
+                    modifier = Modifier.padding(start = 6.dp)
+                )
+            } else if (videos.isNotEmpty()) {
+                Icon(
+                    imageVector = Icons.Default.VideoLibrary,
+                    contentDescription = null,
+                    tint = colors.textSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "Select a video from your channel (${videos.size})",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Choose",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.accentPrimary
+                )
+            } else {
+                Icon(
+                    imageVector = Icons.Default.VideoLibrary,
+                    contentDescription = null,
+                    tint = colors.accentPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "Connect channel to publish live",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.textPrimary,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "Connect",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.accentPrimary
+                )
             }
         }
     }
@@ -728,55 +788,13 @@ private fun OptimizeSubTabRow(
     selected: OptimizeSubTab,
     onSelect: (OptimizeSubTab) -> Unit
 ) {
-    val colors = ZedTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surface)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        OptimizeSubTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            val icon: ImageVector = when (tab) {
-                OptimizeSubTab.Title -> Icons.Default.Title
-                OptimizeSubTab.Description -> Icons.Default.Description
-                OptimizeSubTab.Tags -> Icons.Default.Tag
-                OptimizeSubTab.Thumbnail -> Icons.Default.Image
-                OptimizeSubTab.ScriptAndHook -> Icons.Default.MovieCreation
-                OptimizeSubTab.ShortsAndRemix -> Icons.Default.PlayCircleFilled
-            }
-            Surface(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { onSelect(tab) }
-                    .testTag("optimize_subtab_${tab.name.lowercase()}"),
-                color = if (isSelected) colors.accentPrimary else colors.elevated,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, if (isSelected) colors.accentPrimary else colors.border)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = tab.label,
-                        tint = if (isSelected) colors.onAccentPrimary else colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                        color = if (isSelected) colors.onAccentPrimary else colors.textPrimary
-                    )
-                }
-            }
-        }
-    }
+    ZedEditorialTabBar(
+        tabs = OptimizeSubTab.entries,
+        selectedTab = selected,
+        labelOf = { it.label },
+        testTagOf = { "optimize_subtab_${it.name.lowercase()}" },
+        onSelect = onSelect
+    )
 }
 
 @Composable
