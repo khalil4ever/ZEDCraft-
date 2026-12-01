@@ -1,5 +1,15 @@
 # ZEDCraft Changelog
 
+## [2.2.0] - 2026-12-01
+### Structural Layout Redesign — Minimal Editorial Studio & Split Spatial Navigation
+- **Unified Minimal Layout System (`ZedLayoutSystem.kt`)**: Standardized every screen on one spacing grid (`20.dp` horizontal margins, `24.dp` section gaps), one hairline-bordered card style (`ZedCleanCard`), one primary capsule CTA (`ZedPrimaryPill`), one underlined editorial tab bar (`ZedEditorialTabBar`), and one hairline-divided grouped list pattern (`ZedGroupedListCard` / `ZedGroupedListRow`).
+- **Split Spatial Navigation & Borderless Header (`MainActivity.kt`)**: Replaced the boxed top header and uniform 5-tab bar with a borderless editorial header and split bottom navigation — a compact 4-tab capsule (`Home`, `Optimize`, `Research`, `Profile`) paired with a detached floating circular **`ZD` AI orb**.
+- **Minimal 4-Zone Home & Swipeable Video Filmstrip (`HomeScreen.kt`)**: Streamlined the Home dashboard from an 8-section vertical scroll wall to 4 spacious zones: borderless channel header with typographic metric strip, single `Next Best Action` focus card, horizontal swipeable 16:9 video filmstrip (`LazyRow`) with tap-to-open action `ModalBottomSheet`, and a compact `Quick Actions` grouped list (inline URL audit, 28-Day Analytics sheet, and All Creator Tools sheet).
+- **Focused Optimize & Research Workspaces (`OptimizeScreen.kt`, `ResearchScreen.kt`)**: Replaced boxy sub-tab chips with underlined editorial tabs and collapsed the always-expanded 20-video Optimize carousel into a compact 1-row Active Video Switcher opening a `ModalBottomSheet` picker.
+- **Conversation-First ZD Coach (`ZdAssistantScreen.kt`)**: Replaced the boxed header and permanent 7-chip prompt bar with a single-line status/controls strip (`85%+` conversation viewport), empty-state grouped starter prompts (auto-hidden when errors appear), and an unwrapped floating capsule composer.
+- **Grouped Settings & Progressive Disclosure (`ProfileAndDetailsScreen.kt`, `AuthAndOnboardingHelper.kt`)**: Rebuilt Profile into hairline-divided grouped lists (`Studio Tools`, `AI & Updates`, `Preferences`) with expandable AI Engine Setup, App Updates, and Theme Backdrop intensity; simplified Onboarding into a centered single-CTA welcome canvas with expandable public `@handle` lookup; aligned all 6 detail screens to `20.dp` margins.
+- **Brand Colors, Protected Assets & Features Preserved**: Zero edits to `Color.kt`, `Theme.kt`, `SplashLoadingScreen.kt`, `ic_zedcraft_logo.png`, launcher icons, or any app functionality (`applicationId = com.aistudio.zedcraft.ytgrow`, `versionCode = 19`, `versionName = "2.2.0"`).
+
 ## [2.1.0] - 2026-12-01
 ### NEXORA × Cyber-Glass UI Overhaul & Live 2026 Free AI Engine
 - **Non-Intrusive Living Cyber Theme Backdrop**: Embedded the custom crimson cyber-mech theme artwork (`bg_zedcraft_theme.jpg`) behind the entire frosted-glass app shell with subtle drifting/breathing animation, native hardware blur (Android 12+), obsidian-crimson vignette scrim, and **Profile → Living Cyber Backdrop** toggle + `Subtle / Balanced / Vivid` intensity controls (honors Android Reduced Motion).

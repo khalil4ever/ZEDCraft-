@@ -71,8 +71,10 @@ import com.example.data.remote.YouTubeApiClient
 import com.example.ui.components.AnimatedScoreRing
 import com.example.ui.components.ShimmerCardPlaceholder
 import com.example.ui.components.ZedChartBar
+import com.example.ui.components.ZedEditorialTabBar
 import com.example.ui.components.ZedEyebrow
 import com.example.ui.components.ZedHorizontalBarChart
+import com.example.ui.components.ZedLayout
 import com.example.ui.components.ZdMarkdownMessage
 import com.example.ui.components.stripMarkdownToCleanText
 import com.example.ui.components.zedBorderBeam
@@ -88,7 +90,6 @@ fun ResearchScreen(
     uiState: ZedCraftUiState,
     viewModel: ZedCraftViewModel
 ) {
-    val colors = ZedTheme.colors
     val context = LocalContext.current
 
     Column(
@@ -105,8 +106,13 @@ fun ResearchScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            contentPadding = PaddingValues(
+                start = ZedLayout.ScreenHorizontal,
+                end = ZedLayout.ScreenHorizontal,
+                top = 18.dp,
+                bottom = 44.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             when (uiState.selectedResearchSubTab) {
                 ResearchSubTab.Keywords -> {
@@ -139,53 +145,13 @@ private fun ResearchSubTabBar(
     selected: ResearchSubTab,
     onSelect: (ResearchSubTab) -> Unit
 ) {
-    val colors = ZedTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surface)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        ResearchSubTab.entries.forEach { tab ->
-            val isSelected = tab == selected
-            val icon: ImageVector = when (tab) {
-                ResearchSubTab.Keywords -> Icons.Default.Search
-                ResearchSubTab.TrendsAndIdeas -> Icons.AutoMirrored.Filled.TrendingUp
-                ResearchSubTab.Competitors -> Icons.AutoMirrored.Filled.CompareArrows
-                ResearchSubTab.Comments -> Icons.Default.Comment
-            }
-            Surface(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { onSelect(tab) }
-                    .testTag("research_subtab_${tab.name.lowercase()}"),
-                color = if (isSelected) colors.accentPrimary else colors.elevated,
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, if (isSelected) colors.accentPrimary else colors.border)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = tab.label,
-                        tint = if (isSelected) colors.onAccentPrimary else colors.textSecondary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = tab.label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                        color = if (isSelected) colors.onAccentPrimary else colors.textPrimary
-                    )
-                }
-            }
-        }
-    }
+    ZedEditorialTabBar(
+        tabs = ResearchSubTab.entries,
+        selectedTab = selected,
+        labelOf = { it.label },
+        testTagOf = { "research_subtab_${it.name.lowercase()}" },
+        onSelect = onSelect
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

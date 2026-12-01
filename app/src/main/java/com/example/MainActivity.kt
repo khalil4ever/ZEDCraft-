@@ -391,17 +391,15 @@ fun ZedCraftAppShell(
                 ) {
                     val headerTitle = uiState.activeDetailScreen?.title ?: when (uiState.selectedTab) {
                         PrimaryTab.Home -> "ZEDCraft"
-                        PrimaryTab.Optimize -> "Optimize & Apply to YouTube"
-                        PrimaryTab.Research -> "Keyword, Trend & Competitor Radar"
-                        PrimaryTab.Zd -> "ZD • Growth & Strategy Coach"
-                        PrimaryTab.Profile -> "Channel Profile & Creator Tools"
+                        PrimaryTab.Optimize -> "Optimize"
+                        PrimaryTab.Research -> "Research"
+                        PrimaryTab.Zd -> "ZD Coach"
+                        PrimaryTab.Profile -> "Profile"
                     }
 
                     val headerSubtitle = when {
-                        uiState.activeDetailScreen == DetailDestination.Credits -> "About ZEDCraft & Creator"
-                        uiState.activeDetailScreen != null -> "Tap back to return"
-                        uiState.activeChannel != null -> "${uiState.activeChannel.title} (${uiState.activeChannel.handle})"
-                        else -> "Connect your channel to optimize live videos"
+                        uiState.activeDetailScreen != null -> ""
+                        else -> ""
                     }
 
                     FixedAppHeader(
@@ -524,141 +522,132 @@ private fun FixedAppHeader(
     onOpenCreditsClick: () -> Unit
 ) {
     val colors = ZedTheme.colors
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colors.surface.copy(alpha = if (colors.isDark) 0.76f else 0.88f))
-            .padding(top = safeTopInset)
+            .padding(top = safeTopInset + 6.dp, bottom = 8.dp, start = 20.dp, end = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (showBackButton) {
-                    IconButton(
-                        onClick = onBackClick,
-                        modifier = Modifier
-                            .size(38.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(colors.elevated)
-                            .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                            .testTag("header_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            tint = colors.accentPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(10.dp))
-                } else {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_zedcraft_logo),
-                        contentDescription = "ZEDCraft Logo",
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
+            if (showBackButton) {
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(colors.card)
+                        .border(1.dp, colors.border, CircleShape)
+                        .testTag("header_back_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = colors.textPrimary,
+                        modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(10.dp))
                 }
+                Spacer(modifier = Modifier.width(12.dp))
+            } else if (title == "ZEDCraft") {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_zedcraft_logo),
+                    contentDescription = "ZEDCraft Logo",
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+            }
 
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = colors.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.textPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (subtitle.isNotBlank()) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelSmall,
-                        color = colors.textSecondary,
+                        color = colors.textMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+        }
 
-            Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(10.dp))
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Minimal channel avatar / connect pill
+            Surface(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .clickable { onSwitchChannelClick() }
+                    .testTag("header_channel_switch_pill"),
+                shape = CircleShape,
+                color = colors.card,
+                border = BorderStroke(
+                    1.dp,
+                    if (activeChannelTitle != null) colors.border else colors.accentPrimary.copy(alpha = 0.55f)
+                )
             ) {
-                Surface(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .clickable { onSwitchChannelClick() }
-                        .testTag("header_channel_switch_pill"),
-                    shape = RoundedCornerShape(20.dp),
-                    color = colors.elevated,
-                    border = BorderStroke(
-                        1.dp,
-                        if (activeChannelTitle != null) colors.success.copy(alpha = 0.55f) else colors.accentPrimary.copy(alpha = 0.5f)
+                if (!activeChannelThumb.isNullOrBlank()) {
+                    AsyncImage(
+                        model = activeChannelThumb,
+                        contentDescription = activeChannelTitle ?: "Switch Channel",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
                     )
-                ) {
+                } else {
                     Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (!activeChannelThumb.isNullOrBlank()) {
-                            AsyncImage(
-                                model = activeChannelThumb,
-                                contentDescription = activeChannelTitle,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                        } else {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(if (activeChannelTitle != null) colors.success else colors.accentPrimary)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                        }
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .background(if (activeChannelTitle != null) colors.success else colors.accentPrimary)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = activeChannelTitle?.take(12) ?: "Connect",
+                            text = activeChannelTitle?.take(10) ?: "Connect",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.SemiBold,
                             color = colors.textPrimary,
                             maxLines = 1
                         )
                     }
                 }
+            }
 
-                IconButton(
-                    onClick = onOpenCreditsClick,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(colors.elevated)
-                        .border(1.dp, colors.border, RoundedCornerShape(12.dp))
-                        .testTag("header_credits_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Info,
-                        contentDescription = "Credits",
-                        tint = colors.accentPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+            IconButton(
+                onClick = onOpenCreditsClick,
+                modifier = Modifier
+                    .size(34.dp)
+                    .testTag("header_credits_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Info,
+                    contentDescription = "About",
+                    tint = colors.textMuted,
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
-        HorizontalDivider(color = colors.border.copy(alpha = 0.7f), thickness = 0.8.dp)
     }
 }
 
@@ -669,98 +658,66 @@ private fun ZedCraftBottomNavigationBar(
     onSelectTab: (PrimaryTab) -> Unit
 ) {
     val colors = ZedTheme.colors
-    val tabs = PrimaryTab.entries
-    val selectedIndex = tabs.indexOf(selectedTab).coerceAtLeast(0)
-    val dockShape = RoundedCornerShape(26.dp)
+    // Split Spatial Navigation: 4 primary destinations in a minimal pill + detached floating ZD AI orb
+    val navTabs = listOf(PrimaryTab.Home, PrimaryTab.Optimize, PrimaryTab.Research, PrimaryTab.Profile)
+    val selectedNavIndex = navTabs.indexOf(selectedTab)
+    val isZdSelected = selectedTab == PrimaryTab.Zd
+    val pillShape = RoundedCornerShape(30.dp)
 
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, colors.background.copy(alpha = 0.88f))
-                )
-            )
-            .padding(start = 14.dp, end = 14.dp, top = 6.dp, bottom = safeBottomInset + 6.dp)
+            .padding(start = 20.dp, end = 20.dp, top = 6.dp, bottom = safeBottomInset + 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        // Left: Minimal 4-destination capsule pill
         BoxWithConstraints(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(66.dp)
+                .weight(1f)
+                .height(58.dp)
                 .shadow(
-                    elevation = if (colors.isDark) 28.dp else 16.dp,
-                    shape = dockShape,
-                    ambientColor = colors.accentPrimary.copy(alpha = 0.25f),
-                    spotColor = Color.Black.copy(alpha = 0.55f)
+                    elevation = if (colors.isDark) 20.dp else 10.dp,
+                    shape = pillShape,
+                    ambientColor = Color.Black.copy(alpha = 0.4f),
+                    spotColor = Color.Black.copy(alpha = 0.45f)
                 )
-                .clip(dockShape)
+                .clip(pillShape)
                 .background(colors.dock)
-                .border(
-                    width = 1.1.dp,
-                    brush = if (colors.isDark) {
-                        Brush.horizontalGradient(
-                            listOf(
-                                colors.borderStrong.copy(alpha = 0.8f),
-                                colors.accentPrimary.copy(alpha = 0.45f),
-                                ZedAuroraViolet.copy(alpha = 0.35f),
-                                colors.borderStrong.copy(alpha = 0.8f)
-                            )
-                        )
-                    } else {
-                        Brush.horizontalGradient(listOf(colors.borderStrong, colors.borderStrong))
-                    },
-                    shape = dockShape
-                )
-                .zedSpecularEdge(colors.sheen)
+                .border(1.dp, colors.borderStrong.copy(alpha = 0.7f), pillShape)
                 .padding(5.dp)
         ) {
-            val itemWidth = maxWidth / tabs.size
-            val indicatorOffset by animateDpAsState(
-                targetValue = itemWidth * selectedIndex,
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f),
-                label = "dock_indicator_offset"
-            )
-            // Sliding iridescent aurora-crimson active pill (Reference Image 2 feel)
-            Box(
-                modifier = Modifier
-                    .offset(x = indicatorOffset)
-                    .width(itemWidth)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(21.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                colors.accentPrimary.copy(alpha = if (colors.isDark) 0.26f else 0.14f),
-                                colors.accentPrimary.copy(alpha = if (colors.isDark) 0.12f else 0.06f)
-                            )
-                        )
-                    )
-                    .border(
-                        width = 1.dp,
-                        brush = if (colors.isDark) ZedAuroraRimGradient else Brush.linearGradient(
-                            listOf(colors.accentPrimary.copy(alpha = 0.35f), colors.accentPrimary.copy(alpha = 0.2f))
-                        ),
-                        shape = RoundedCornerShape(21.dp)
-                    )
-            )
+            val itemWidth = maxWidth / navTabs.size
+            if (selectedNavIndex >= 0) {
+                val indicatorOffset by animateDpAsState(
+                    targetValue = itemWidth * selectedNavIndex,
+                    animationSpec = spring(dampingRatio = 0.84f, stiffness = 420f),
+                    label = "dock_indicator_offset"
+                )
+                Box(
+                    modifier = Modifier
+                        .offset(x = indicatorOffset)
+                        .width(itemWidth)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(colors.elevated)
+                        .border(1.dp, colors.borderStrong.copy(alpha = 0.7f), RoundedCornerShape(24.dp))
+                )
+            }
+
             Row(modifier = Modifier.fillMaxSize()) {
-                tabs.forEach { tab ->
+                navTabs.forEach { tab ->
                     val isSelected = selectedTab == tab
                     val tint by animateColorAsState(
-                        targetValue = if (isSelected) colors.accentPrimary else colors.textMuted,
-                        animationSpec = tween(220, easing = ZedEaseOut),
+                        targetValue = if (isSelected) colors.textPrimary else colors.textMuted,
+                        animationSpec = tween(200, easing = ZedEaseOut),
                         label = "dock_tint_${tab.name}"
-                    )
-                    val iconScale by animateFloatAsState(
-                        targetValue = if (isSelected) 1.08f else 1f,
-                        animationSpec = spring(dampingRatio = 0.6f, stiffness = 500f),
-                        label = "dock_icon_scale_${tab.name}"
                     )
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clip(RoundedCornerShape(21.dp))
+                            .clip(RoundedCornerShape(24.dp))
                             .selectable(
                                 selected = isSelected,
                                 role = Role.Tab,
@@ -774,23 +731,51 @@ private fun ZedCraftBottomNavigationBar(
                             imageVector = tab.toIcon(),
                             contentDescription = tab.label,
                             tint = tint,
-                            modifier = Modifier
-                                .size(21.dp)
-                                .graphicsLayer {
-                                    scaleX = iconScale
-                                    scaleY = iconScale
-                                }
+                            modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.height(3.dp))
-                        Text(
-                            text = tab.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = if (isSelected) colors.textPrimary else colors.textMuted,
-                            maxLines = 1
+                        Box(
+                            modifier = Modifier
+                                .size(if (isSelected) 4.dp else 0.dp)
+                                .clip(CircleShape)
+                                .background(colors.accentPrimary)
                         )
                     }
                 }
+            }
+        }
+
+        // Right: Detached floating ZD AI Orb
+        Surface(
+            modifier = Modifier
+                .size(58.dp)
+                .shadow(
+                    elevation = if (isZdSelected) 22.dp else 14.dp,
+                    shape = CircleShape,
+                    ambientColor = colors.accentPrimary.copy(alpha = 0.5f),
+                    spotColor = colors.accentPrimary.copy(alpha = 0.6f)
+                )
+                .clip(CircleShape)
+                .selectable(
+                    selected = isZdSelected,
+                    role = Role.Tab,
+                    onClick = { onSelectTab(PrimaryTab.Zd) }
+                )
+                .testTag("bottom_tab_zd"),
+            shape = CircleShape,
+            color = if (isZdSelected) colors.accentPrimary else colors.dock,
+            border = BorderStroke(
+                width = if (isZdSelected) 0.dp else 1.2.dp,
+                color = if (isZdSelected) Color.Transparent else colors.accentPrimary.copy(alpha = 0.65f)
+            )
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = PrimaryTab.Zd.toIcon(),
+                    contentDescription = PrimaryTab.Zd.label,
+                    tint = if (isZdSelected) colors.onAccentPrimary else colors.accentPrimary,
+                    modifier = Modifier.size(23.dp)
+                )
             }
         }
     }

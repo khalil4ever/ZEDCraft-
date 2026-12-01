@@ -105,6 +105,9 @@ import com.example.ui.theme.ZedTextPrimary
 import com.example.ui.theme.ZedTextSecondary
 import androidx.compose.animation.AnimatedVisibility
 import com.example.ui.components.ZedAiEngineSetupCard
+import com.example.ui.components.ZedGroupedListCard
+import com.example.ui.components.ZedGroupedListRow
+import com.example.ui.components.ZedLayout
 import com.example.ui.components.ZedMeshPreset
 import com.example.ui.components.ZedMeshSquircleBadge
 import com.example.ui.theme.ZedTheme
@@ -192,201 +195,152 @@ fun ZdAssistantContent(
         }
     }
 
+    var showPromptsDrawer by remember { mutableStateOf(false) }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Transparent)
     ) {
-        // ZD Status Header Strip + 2026 AI Engine Pill + Quick Action Pills
-        Surface(
-            color = colors.surface.copy(alpha = if (colors.isDark) 0.78f else 0.90f),
-            modifier = Modifier.fillMaxWidth()
+        // Minimal single-line status & controls strip (keeps 85%+ of screen for conversation)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ZedLayout.ScreenHorizontal, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        ZedMeshSquircleBadge(
-                            preset = ZedMeshPreset.CYAN_MAGENTA,
-                            icon = Icons.Default.AutoAwesome,
-                            contentDescription = "ZD Coach",
-                            size = 40.dp,
-                            iconSize = 19.dp,
-                            cornerRadius = 13.dp
-                        )
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "ZD • Strategy Coach",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    color = colors.textPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(7.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            when {
-                                                uiState.isZdThinking -> colors.accentPrimary
-                                                uiState.isAiKeyConfigured -> colors.success
-                                                else -> colors.warning
-                                            }
-                                        )
-                                )
-                            }
-                            Text(
-                                text = when {
-                                    uiState.isZdThinking && !uiState.streamingZdMessage.isNullOrBlank() ->
-                                        "Streaming via ${uiState.activeAiModelName}..."
-                                    uiState.isZdThinking ->
-                                        "Analyzing channel metrics & crafting answer..."
-                                    !uiState.isAiKeyConfigured && onSaveAiApiKey != null ->
-                                        "Tap 'AI Engine' to paste a free 2026 Gemini/Groq key"
-                                    uiState.activeChannel != null ->
-                                        "${uiState.activeAiModelName} • ${uiState.activeChannel.title}"
-                                    else ->
-                                        "Online • ${uiState.activeAiModelName}"
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = when {
-                                    uiState.isZdThinking -> colors.accentPrimary
-                                    !uiState.isAiKeyConfigured && onSaveAiApiKey != null -> colors.warning
-                                    else -> colors.success
-                                },
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-                    if (onSaveAiApiKey != null) {
-                        Surface(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable { showAiEngineSetup = !showAiEngineSetup }
-                                .testTag("zd_ai_engine_toggle_pill"),
-                            shape = RoundedCornerShape(50),
-                            color = if (uiState.isAiKeyConfigured) colors.elevated else colors.accentPrimary.copy(alpha = 0.2f),
-                            border = BorderStroke(
-                                1.dp,
-                                if (uiState.isAiKeyConfigured) colors.borderStrong else colors.accentPrimary
-                            )
-                        ) {
-                            Text(
-                                text = if (showAiEngineSetup) "Hide AI" else if (uiState.isAiKeyConfigured) "AI Model" else "Setup AI",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (uiState.isAiKeyConfigured) colors.textPrimary else colors.accentPrimary,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
-
-                    IconButton(
-                        onClick = onClearChat,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("zd_clear_chat_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteSweep,
-                            contentDescription = "Reset ZD Conversation",
-                            tint = colors.textSecondary
-                        )
-                    }
-                }
-
-                // Inline 2026 Free AI Engine & Model Switcher Drawer
-                if (onSaveAiApiKey != null) {
-                    AnimatedVisibility(visible = showAiEngineSetup) {
-                        Column {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            ZedAiEngineSetupCard(
-                                isAiKeyConfigured = uiState.isAiKeyConfigured,
-                                hasCustomAiKey = uiState.hasCustomAiKey,
-                                selectedModelId = uiState.selectedAiModelId,
-                                activeModelName = uiState.activeAiModelName,
-                                activeProviderLabel = uiState.activeAiProviderLabel,
-                                isTestingConnection = uiState.isTestingAiConnection,
-                                connectionTestResult = uiState.aiConnectionTestResult,
-                                onSelectModel = { onSelectAiModel?.invoke(it) },
-                                onSaveApiKey = { key -> onSaveAiApiKey.invoke(key) },
-                                onClearCustomKey = { onClearAiApiKey?.invoke() },
-                                onTestConnection = { onTestAiConnection?.invoke() },
-                                compactHeader = true
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Quick Action Prompts Row
-                Row(
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    quickActionPrompts.forEach { (label, fullPrompt) ->
-                        Surface(
-                            modifier = Modifier
-                                .alpha(if (uiState.isZdThinking) 0.55f else 1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable(enabled = !uiState.isZdThinking) {
-                                    onSendPrompt(fullPrompt)
-                                },
-                            color = colors.elevated,
-                            border = BorderStroke(1.dp, colors.accentPrimary.copy(alpha = 0.32f)),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = colors.accentPrimary,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = colors.textPrimary
-                                )
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(
+                            when {
+                                uiState.isZdThinking -> colors.accentPrimary
+                                uiState.isAiKeyConfigured -> colors.success
+                                else -> colors.warning
                             }
-                        }
+                        )
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = when {
+                        uiState.isZdThinking -> "Thinking…"
+                        !uiState.isAiKeyConfigured && onSaveAiApiKey != null -> "Setup free AI key"
+                        else -> uiState.activeAiModelName
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = if (showPromptsDrawer) "Hide Ideas" else "Prompts",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.textSecondary,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { showPromptsDrawer = !showPromptsDrawer }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
+
+                if (onSaveAiApiKey != null) {
+                    Text(
+                        text = if (showAiEngineSetup) "Done" else if (uiState.isAiKeyConfigured) "Model" else "Setup AI",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (uiState.isAiKeyConfigured) colors.textPrimary else colors.accentPrimary,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(colors.card)
+                            .border(
+                                1.dp,
+                                if (uiState.isAiKeyConfigured) colors.border else colors.accentPrimary.copy(alpha = 0.6f),
+                                RoundedCornerShape(50)
+                            )
+                            .clickable { showAiEngineSetup = !showAiEngineSetup }
+                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .testTag("zd_ai_engine_toggle_pill")
+                    )
+                }
+
+                IconButton(
+                    onClick = onClearChat,
+                    modifier = Modifier
+                        .size(34.dp)
+                        .testTag("zd_clear_chat_button")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.DeleteSweep,
+                        contentDescription = "Reset Conversation",
+                        tint = colors.textMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        // Collapsible 2026 Free AI Engine Drawer (hidden unless tapped or key missing)
+        if (onSaveAiApiKey != null) {
+            AnimatedVisibility(visible = showAiEngineSetup) {
+                Box(modifier = Modifier.padding(horizontal = ZedLayout.ScreenHorizontal, vertical = 8.dp)) {
+                    ZedAiEngineSetupCard(
+                        isAiKeyConfigured = uiState.isAiKeyConfigured,
+                        hasCustomAiKey = uiState.hasCustomAiKey,
+                        selectedModelId = uiState.selectedAiModelId,
+                        activeModelName = uiState.activeAiModelName,
+                        activeProviderLabel = uiState.activeAiProviderLabel,
+                        isTestingConnection = uiState.isTestingAiConnection,
+                        connectionTestResult = uiState.aiConnectionTestResult,
+                        onSelectModel = { onSelectAiModel?.invoke(it) },
+                        onSaveApiKey = { key -> onSaveAiApiKey.invoke(key) },
+                        onClearCustomKey = { onClearAiApiKey?.invoke() },
+                        onTestConnection = { onTestAiConnection?.invoke() },
+                        compactHeader = true
+                    )
+                }
+            }
+        }
+
+        // Collapsible Starter Prompts List (replaces permanent cluttered horizontal chips)
+        AnimatedVisibility(visible = showPromptsDrawer) {
+            Box(modifier = Modifier.padding(horizontal = ZedLayout.ScreenHorizontal, vertical = 8.dp)) {
+                ZedGroupedListCard {
+                    quickActionPrompts.take(5).forEachIndexed { idx, (label, fullPrompt) ->
+                        ZedGroupedListRow(
+                            title = label,
+                            showDivider = idx < 4,
+                            onClick = {
+                                if (!uiState.isZdThinking) {
+                                    showPromptsDrawer = false
+                                    onSendPrompt(fullPrompt)
+                                }
+                            }
+                        )
                     }
                 }
             }
         }
-        HorizontalDivider(color = colors.border.copy(alpha = 0.6f))
 
-        // Chat Messages Stream (Scrollable)
+        // Full-Height Chat Messages Stream
         LazyColumn(
             state = listState,
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            contentPadding = PaddingValues(horizontal = ZedLayout.ScreenHorizontal, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             items(chatMessages, key = { it.id }) { msg ->
                 ZdChatBubble(
@@ -409,6 +363,31 @@ fun ZdAssistantContent(
                         ZedToast.makeText(context, "Saved to Vault", ZedToast.LENGTH_SHORT).show()
                     }
                 )
+            }
+
+            // Quiet inline starter prompts only when chat has not started yet (<= 1 welcome msg) and no error is shown
+            if (chatMessages.size <= 1 && !uiState.isZdThinking && !showPromptsDrawer && uiState.zdError.isNullOrBlank()) {
+                item(key = "zd_empty_starters") {
+                    Column(
+                        modifier = Modifier.padding(top = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "Try asking",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.textMuted
+                        )
+                        ZedGroupedListCard {
+                            quickActionPrompts.take(4).forEachIndexed { idx, (label, fullPrompt) ->
+                                ZedGroupedListRow(
+                                    title = label,
+                                    showDivider = idx < 3,
+                                    onClick = { onSendPrompt(fullPrompt) }
+                                )
+                            }
+                        }
+                    }
+                }
             }
 
             if (uiState.isZdThinking) {
@@ -439,33 +418,28 @@ fun ZdAssistantContent(
             }
         }
 
-        // Fixed Bottom Composer Bar (automatically pushed above keyboard via AppShell imePadding)
-        Surface(
-            color = colors.surface,
-            modifier = Modifier.fillMaxWidth(),
-            border = BorderStroke(1.dp, colors.border.copy(alpha = 0.6f))
+        // Floating Minimal Capsule Composer Bar
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = ZedLayout.ScreenHorizontal, vertical = 10.dp),
+            verticalAlignment = Alignment.Bottom
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                OutlinedTextField(
-                    value = inputPrompt,
-                    onValueChange = { inputPrompt = it },
-                    placeholder = {
-                        Text(
-                            text = if (uiState.isZdThinking) {
-                                "ZD is responding... type next question"
-                            } else {
-                                "Ask ZD about titles, hooks, CTR, or growth..."
-                            },
-                            color = colors.textMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
+            OutlinedTextField(
+                value = inputPrompt,
+                onValueChange = { inputPrompt = it },
+                placeholder = {
+                    Text(
+                        text = if (uiState.isZdThinking) {
+                            "ZD is responding..."
+                        } else {
+                            "Ask ZD anything about YouTube..."
+                        },
+                        color = colors.textMuted,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                     maxLines = 4,
                     keyboardOptions = KeyboardOptions(
                         capitalization = KeyboardCapitalization.Sentences,
@@ -538,7 +512,6 @@ fun ZdAssistantContent(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
-                    }
                 }
             }
         }
