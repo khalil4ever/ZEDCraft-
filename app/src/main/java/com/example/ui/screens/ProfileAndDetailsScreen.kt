@@ -5,7 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
+import com.example.ui.components.ZedToast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -49,18 +49,18 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
+import com.example.ui.components.ZedButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.example.ui.components.ZedCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.example.ui.components.ZedIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.example.ui.components.ZedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Slider
@@ -94,20 +94,18 @@ import com.example.R
 import com.example.data.local.ChecklistItemEntity
 import com.example.data.local.SavedIdeaEntity
 import com.example.data.remote.YouTubeApiClient
+import com.example.ui.components.AnimatedScoreRing
+import com.example.ui.components.SubScoreBar
+import com.example.ui.components.ZedAnimatedCounter
+import com.example.ui.components.ZedDonutChart
+import com.example.ui.components.ZedDonutSegment
+import com.example.ui.components.ZedEyebrow
+import com.example.ui.components.ZedSegmentedMeter
+import com.example.ui.components.ZedSparklineChart
 import com.example.ui.components.ZdMarkdownMessage
-import com.example.ui.theme.ZedAmberWarning
-import com.example.ui.theme.ZedCardBorder
-import com.example.ui.theme.ZedCoralError
-import com.example.ui.theme.ZedCyanPrimary
-import com.example.ui.theme.ZedDarkBackground
-import com.example.ui.theme.ZedDarkSurfaceElevated
-import com.example.ui.theme.ZedEmeraldSuccess
-import com.example.ui.theme.ZedGlassSurface
-import com.example.ui.theme.ZedPurpleAccent
-import com.example.ui.theme.ZedTextPrimary
-import com.example.ui.theme.ZedTextMuted
-import com.example.ui.theme.ZedTextSecondary
-import com.example.ui.theme.ZedTheme
+import com.example.ui.components.zedBorderBeam
+import com.example.ui.components.zedSpotlight
+import com.example.ui.theme.*
 import com.example.ui.viewmodel.DetailDestination
 import com.example.ui.viewmodel.OptimizeSubTab
 import com.example.ui.viewmodel.ZedCraftUiState
@@ -202,7 +200,7 @@ fun ProfileScreen(
                             OutlinedButton(
                                 onClick = {
                                     viewModel.disconnectChannel()
-                                    Toast.makeText(context, "YouTube channel disconnected", Toast.LENGTH_SHORT).show()
+                                    ZedToast.makeText(context, "YouTube channel disconnected", ZedToast.LENGTH_SHORT).show()
                                 },
                                 modifier = Modifier
                                     .weight(1f)
@@ -577,7 +575,7 @@ fun ProfileScreen(
                     OutlinedButton(
                         onClick = {
                             viewModel.clearRoomCache()
-                            Toast.makeText(context, "Offline cache refreshed", Toast.LENGTH_SHORT).show()
+                            ZedToast.makeText(context, "Offline cache refreshed", ZedToast.LENGTH_SHORT).show()
                         },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -608,9 +606,8 @@ private fun ProfileNavRow(
 ) {
     val colors = ZedTheme.colors
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = colors.card),
         border = BorderStroke(1.dp, colors.border)
@@ -850,7 +847,7 @@ private fun CreatorBulletRow(text: String) {
             text = text,
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = FontWeight.Medium,
-            color = Color.White
+            color = ZedTextPrimary
         )
     }
 }
@@ -1087,7 +1084,7 @@ fun VideoDeepAnalyzerScreen(
                                         text = "Smart Suggestions (Title, Description & Tags)",
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        color = ZedTextPrimary
                                     )
                                     Text(
                                         text = smartSuggestions.dataSourceBadge,
@@ -1176,7 +1173,7 @@ fun VideoDeepAnalyzerScreen(
                                             text = item.title,
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color.White
+                                            color = ZedTextPrimary
                                         )
                                         Text(
                                             text = item.whyItWorks,
@@ -1189,7 +1186,7 @@ fun VideoDeepAnalyzerScreen(
                                                 onClick = {
                                                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                                     clipboard.setPrimaryClip(ClipData.newPlainText("Title", item.title))
-                                                    Toast.makeText(context, "Copied title!", Toast.LENGTH_SHORT).show()
+                                                    ZedToast.makeText(context, "Copied title!", ZedToast.LENGTH_SHORT).show()
                                                 },
                                                 shape = RoundedCornerShape(8.dp),
                                                 border = BorderStroke(1.dp, ZedCardBorder),
@@ -1211,7 +1208,7 @@ fun VideoDeepAnalyzerScreen(
                                                 border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.6f)),
                                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                                             ) {
-                                                Text("Use This Title", style = MaterialTheme.typography.labelSmall, color = Color.White)
+                                                Text("Use This Title", style = MaterialTheme.typography.labelSmall, color = ZedTextPrimary)
                                             }
                                         }
                                     }
@@ -1315,14 +1312,14 @@ fun VideoDeepAnalyzerScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = ZedPurpleAccent,
-                                    contentColor = Color.White
+                                    contentColor = ZedOnAccentSecondary
                                 )
                             ) {
                                 if (uiState.isGeneratingVideoCoaching) {
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(16.dp),
                                         strokeWidth = 2.dp,
-                                        color = Color.White
+                                        color = ZedOnAccentSecondary
                                     )
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Analyzing...")
@@ -1357,83 +1354,174 @@ fun ChannelHealthAuditScreen(
     uiState: ZedCraftUiState
 ) {
     val health = uiState.channelHealthReport
+    val recentViews = uiState.activeChannelVideos.take(12).reversed().map { it.viewCount.toFloat() }
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(ZedDarkBackground),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (health == null) {
-            item {
-                Text(
-                    text = "Connect a YouTube channel on the Home tab first to run a full Channel Health & Policy Audit.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ZedTextSecondary
-                )
-            }
-        } else {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                    border = BorderStroke(1.dp, ZedEmeraldSuccess.copy(alpha = 0.45f))
+                    border = BorderStroke(1.dp, ZedCardBorder)
                 ) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        Text(
-                            text = "${health.channel.title} • Overall Health: ${health.overallHealthScore}/100",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = ZedEmeraldSuccess
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "Connect a YouTube channel on the Home tab first to run a full Channel Health & Policy Audit.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = ZedTextSecondary,
+                        modifier = Modifier.padding(18.dp)
+                    )
+                }
+            }
+        } else {
+            item {
+                val heroShape = RoundedCornerShape(22.dp)
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .zedBorderBeam(shape = heroShape, width = 1.4.dp, durationMs = 5200, beamColor = ZedEmeraldSuccess),
+                    shape = heroShape,
+                    colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
+                    border = BorderStroke(1.dp, ZedEmeraldSuccess.copy(alpha = 0.4f))
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .zedSpotlight(ZedEmeraldSuccess, radiusFraction = 0.9f, alpha = if (ZedTheme.colors.isDark) 0.14f else 0.08f)
+                            .padding(18.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                ZedEyebrow(text = "360° CHANNEL HEALTH AUDIT", color = ZedEmeraldSuccess)
+                                Spacer(modifier = Modifier.height(3.dp))
+                                Text(
+                                    text = health.channel.title,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = ZedTextPrimary
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Best Upload Schedule: ${health.bestUploadSchedule}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = ZedCyanPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            AnimatedScoreRing(
+                                score = health.overallHealthScore,
+                                label = "Health",
+                                size = 80.dp,
+                                strokeWidth = 8.dp
+                            )
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = health.dropDiagnosisSummary,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White
+                            color = ZedTextPrimary
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
-                        Text(
-                            text = "Best Upload Schedule: ${health.bestUploadSchedule}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = ZedCyanPrimary
-                        )
+                        if (recentViews.size >= 3) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                color = ZedDarkSurfaceElevated,
+                                border = BorderStroke(1.dp, ZedCardBorder)
+                            ) {
+                                Column(modifier = Modifier.padding(12.dp)) {
+                                    ZedEyebrow(text = "RECENT UPLOAD VELOCITY", color = ZedTextMuted)
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    ZedSparklineChart(
+                                        values = recentViews,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(64.dp),
+                                        lineColor = ZedEmeraldSuccess,
+                                        contentDescription = "Channel upload view velocity sparkline"
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(12.dp))
+                        SubScoreBar("Upload Consistency", health.uploadConsistencyScore)
+                        SubScoreBar("CTR & Packaging Readiness", health.ctrAndPackagingScore)
+                        SubScoreBar("Retention & Chapter Structure", health.retentionAndDurationScore)
+                        SubScoreBar("Audience Engagement Velocity", health.engagementLoyaltyScore)
                     }
                 }
             }
 
             item {
-                Text(
-                    text = "YouTube Policy & Monetization Safety Checks",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Column {
+                    ZedEyebrow(text = "MONETIZATION & COMPLIANCE", color = ZedTextMuted)
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = "YouTube Policy & Monetization Safety Checks",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = ZedTextPrimary
+                    )
+                }
             }
 
             items(health.policyChecks) { p ->
+                val isSafe = p.status == "SAFE"
+                val accent = if (isSafe) ZedEmeraldSuccess else ZedAmberWarning
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                    border = BorderStroke(1.dp, ZedCardBorder)
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.35f))
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.VerifiedUser,
-                                contentDescription = p.status,
-                                tint = if (p.status == "SAFE") ZedEmeraldSuccess else ZedAmberWarning,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "${p.area} (${p.status})",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.VerifiedUser,
+                                    contentDescription = p.status,
+                                    tint = accent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = p.area,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ZedTextPrimary
+                                )
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = accent.copy(alpha = 0.14f),
+                                border = BorderStroke(1.dp, accent.copy(alpha = 0.4f))
+                            ) {
+                                Text(
+                                    text = p.status,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = accent,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = p.guidance,
                             style = MaterialTheme.typography.bodySmall,
@@ -1464,57 +1552,82 @@ fun RevenueAndSponsorCalculatorScreen(
     // Sponsor Integration Pricing (60s integrated shoutout: ~$22–$35 CPM)
     val sponsorLowUsd = (uiState.calcAvgViewsPerVideo / 1000.0) * 20.0
     val sponsorHighUsd = (uiState.calcAvgViewsPerVideo / 1000.0) * 35.0
+    val sponsorMidUsd = (sponsorLowUsd + sponsorHighUsd) / 2.0
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(ZedDarkBackground),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
+            val heroShape = RoundedCornerShape(22.dp)
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zedBorderBeam(shape = heroShape, width = 1.4.dp, durationMs = 5200, beamColor = ZedEmeraldSuccess),
+                shape = heroShape,
                 colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedEmeraldSuccess.copy(alpha = 0.45f))
+                border = BorderStroke(1.dp, ZedEmeraldSuccess.copy(alpha = 0.4f))
             ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Text(
-                        text = "Estimated Creator Earnings",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = ZedTextSecondary
-                    )
+                Column(
+                    modifier = Modifier
+                        .zedSpotlight(ZedEmeraldSuccess, radiusFraction = 0.9f, alpha = if (ZedTheme.colors.isDark) 0.14f else 0.08f)
+                        .padding(18.dp)
+                ) {
+                    ZedEyebrow(text = "ESTIMATED CREATOR EARNINGS", color = ZedEmeraldSuccess)
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = String.format(Locale.US, "$%,.0f / month", totalAdSenseMonthly),
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = ZedNumericStyle.copy(fontSize = MaterialTheme.typography.headlineLarge.fontSize),
                         fontWeight = FontWeight.ExtraBold,
                         color = ZedEmeraldSuccess
                     )
                     Text(
                         text = String.format(Locale.US, "Projected Annual AdSense: $%,.0f / yr", totalAdSenseYearly),
                         style = MaterialTheme.typography.bodySmall,
-                        color = ZedCyanPrimary
+                        color = ZedCyanPrimary,
+                        fontWeight = FontWeight.SemiBold
                     )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Surface(
+                        color = ZedDarkSurfaceElevated,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, ZedCardBorder),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
+                            ZedEyebrow(text = "REVENUE MIX (ADSENSE + 1 SPONSOR / MO)", color = ZedTextMuted)
+                            Spacer(modifier = Modifier.height(10.dp))
+                            ZedDonutChart(
+                                segments = listOf(
+                                    ZedDonutSegment("Long-Form AdSense", longFormMonthlyUsd.toFloat().coerceAtLeast(1f), ZedCyanPrimary),
+                                    ZedDonutSegment("Shorts AdSense", shortsMonthlyUsd.toFloat().coerceAtLeast(0.1f), ZedPurpleAccent),
+                                    ZedDonutSegment("1 Brand Deal", sponsorMidUsd.toFloat().coerceAtLeast(1f), ZedAmberWarning)
+                                ),
+                                centerValue = String.format(Locale.US, "$%,.0f", totalAdSenseMonthly + sponsorMidUsd),
+                                centerLabel = "Total/mo",
+                                diameter = 122.dp,
+                                thickness = 13.dp
+                            )
+                        }
+                    }
                     Spacer(modifier = Modifier.height(12.dp))
                     Surface(
                         color = ZedDarkSurfaceElevated,
                         shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, ZedAmberWarning.copy(alpha = 0.35f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = "60-Second Brand Integration Rate Card",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = ZedAmberWarning,
-                                fontWeight = FontWeight.Bold
-                            )
+                            ZedEyebrow(text = "60-SECOND BRAND INTEGRATION RATE CARD", color = ZedAmberWarning)
+                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
                                 text = String.format(Locale.US, "$%,.0f – $%,.0f per sponsored video", sponsorLowUsd, sponsorHighUsd),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = ZedNumericStyle.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize),
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = ZedTextPrimary
                             )
                         }
                     }
@@ -1525,15 +1638,18 @@ fun RevenueAndSponsorCalculatorScreen(
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
                 border = BorderStroke(1.dp, ZedCardBorder)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
+                    ZedEyebrow(text = "INTERACTIVE ASSUMPTIONS", color = ZedTextMuted)
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
                         text = "Monthly Long-Form Views: ${YouTubeApiClient.formatCompact(uiState.calcMonthlyViews)}",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = ZedTextPrimary
                     )
                     Slider(
                         value = uiState.calcMonthlyViews.toFloat(),
@@ -1546,7 +1662,8 @@ fun RevenueAndSponsorCalculatorScreen(
                     Text(
                         text = String.format(Locale.US, "Niche RPM (Revenue per 1,000 views): $%.2f", uiState.calcNicheRpmUsd),
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = ZedTextPrimary
                     )
                     Slider(
                         value = uiState.calcNicheRpmUsd.toFloat(),
@@ -1559,7 +1676,8 @@ fun RevenueAndSponsorCalculatorScreen(
                     Text(
                         text = "Monthly Shorts Views: ${YouTubeApiClient.formatCompact(uiState.calcShortsViews)}",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = ZedTextPrimary
                     )
                     Slider(
                         value = uiState.calcShortsViews.toFloat(),
@@ -1572,7 +1690,8 @@ fun RevenueAndSponsorCalculatorScreen(
                     Text(
                         text = "Avg Views Per Video (for Sponsor Rate): ${YouTubeApiClient.formatCompact(uiState.calcAvgViewsPerVideo)}",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = ZedTextPrimary
                     )
                     Slider(
                         value = uiState.calcAvgViewsPerVideo.toFloat(),
@@ -1609,21 +1728,26 @@ fun RevenueAndSponsorCalculatorScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Sponsor Cold-Pitch Template",
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column {
+                            ZedEyebrow(text = "READY TO SEND", color = ZedCyanPrimary)
+                            Text(
+                                text = "Sponsor Cold-Pitch Template",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = ZedTextPrimary
+                            )
+                        }
                         IconButton(
                             onClick = {
                                 val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                 cb?.setPrimaryClip(ClipData.newPlainText("Sponsor Pitch", pitchTemplate))
-                                Toast.makeText(context, "Sponsor pitch copied!", Toast.LENGTH_SHORT).show()
+                                ZedToast.makeText(context, "Sponsor pitch copied!", ZedToast.LENGTH_SHORT).show()
                             }
                         ) {
                             Icon(imageVector = Icons.Default.ContentCopy, contentDescription = "Copy Pitch", tint = ZedCyanPrimary)
                         }
                     }
+                    Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = pitchTemplate,
                         style = MaterialTheme.typography.bodySmall,
@@ -1646,32 +1770,53 @@ fun LaunchChecklistScreen(
 ) {
     val completed = items.count { it.isCompleted }
     val total = items.size.coerceAtLeast(1)
+    val completionPct = ((completed * 100f) / total).toInt()
 
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .background(ZedDarkBackground),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 36.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 44.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
+            val cardShape = RoundedCornerShape(20.dp)
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zedBorderBeam(shape = cardShape, width = 1.3.dp, durationMs = 5200),
+                shape = cardShape,
                 colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.4f))
+                border = BorderStroke(1.dp, ZedGlassBorderStrong.copy(alpha = 0.7f))
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(
+                    modifier = Modifier
+                        .zedSpotlight(ZedEmeraldSuccess, radiusFraction = 0.85f, alpha = if (ZedTheme.colors.isDark) 0.12f else 0.07f)
+                        .padding(16.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Checklist Progress: $completed / ${items.size}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Column {
+                            ZedEyebrow(text = "PRE-PUBLISH & YPP READINESS", color = ZedEmeraldSuccess)
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                ZedAnimatedCounter(
+                                    value = completionPct,
+                                    suffix = "%",
+                                    color = ZedEmeraldSuccess,
+                                    style = ZedNumericStyle.copy(fontSize = MaterialTheme.typography.headlineSmall.fontSize)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "($completed / ${items.size} complete)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = ZedTextSecondary
+                                )
+                            }
+                        }
                         OutlinedButton(
                             onClick = { viewModel.resetChecklistProgress() },
                             shape = RoundedCornerShape(10.dp),
@@ -1680,15 +1825,13 @@ fun LaunchChecklistScreen(
                             Text("Reset All", style = MaterialTheme.typography.labelSmall, color = ZedTextSecondary)
                         }
                     }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { completed.toFloat() / total.toFloat() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(4.dp)),
-                        color = ZedEmeraldSuccess,
-                        trackColor = ZedDarkBackground
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ZedSegmentedMeter(
+                        fraction = completed.toFloat() / total.toFloat(),
+                        modifier = Modifier.fillMaxWidth(),
+                        segments = 20,
+                        activeColor = ZedEmeraldSuccess,
+                        height = 10.dp
                     )
                 }
             }
@@ -1696,9 +1839,8 @@ fun LaunchChecklistScreen(
 
         items(items, key = { it.itemKey }) { item ->
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { viewModel.toggleChecklistItem(item) },
+                onClick = { viewModel.toggleChecklistItem(item) },
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
                 border = BorderStroke(
@@ -1715,21 +1857,18 @@ fun LaunchChecklistScreen(
                         onCheckedChange = { viewModel.toggleChecklistItem(item) },
                         colors = CheckboxDefaults.colors(
                             checkedColor = ZedEmeraldSuccess,
-                            checkmarkColor = ZedDarkBackground
+                            checkmarkColor = ZedOnAccent
                         )
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Column {
-                        Text(
-                            text = item.phase.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = ZedCyanPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
+                        ZedEyebrow(text = item.phase, color = ZedCyanPrimary)
+                        Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = item.title,
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = ZedTextPrimary
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
@@ -1888,7 +2027,7 @@ fun PrivacyAndTermsScreen() {
                             4. Account Revocation: You can disconnect your channel inside Profile at any time, or revoke ZEDCraft's access via Google Security Settings (https://security.google.com/settings/security/permissions).
                         """.trimIndent(),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White
+                        color = ZedTextPrimary
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

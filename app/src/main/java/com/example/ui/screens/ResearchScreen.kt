@@ -3,7 +3,7 @@ package com.example.ui.screens
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.widget.Toast
+import com.example.ui.components.ZedToast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,13 +35,13 @@ import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Lightbulb
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
+import com.example.ui.components.ZedButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.example.ui.components.ZedCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.example.ui.components.ZedIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -68,21 +68,16 @@ import coil.compose.AsyncImage
 import com.example.data.remote.CompetitorComparison
 import com.example.data.remote.KeywordResearchResult
 import com.example.data.remote.YouTubeApiClient
+import com.example.ui.components.AnimatedScoreRing
+import com.example.ui.components.ShimmerCardPlaceholder
+import com.example.ui.components.ZedChartBar
+import com.example.ui.components.ZedEyebrow
+import com.example.ui.components.ZedHorizontalBarChart
 import com.example.ui.components.ZdMarkdownMessage
 import com.example.ui.components.stripMarkdownToCleanText
-import com.example.ui.theme.ZedAmberWarning
-import com.example.ui.theme.ZedCardBorder
-import com.example.ui.theme.ZedCoralError
-import com.example.ui.theme.ZedCyanPrimary
-import com.example.ui.theme.ZedDarkBackground
-import com.example.ui.theme.ZedDarkSurfaceElevated
-import com.example.ui.theme.ZedEmeraldSuccess
-import com.example.ui.components.ShimmerCardPlaceholder
-import com.example.ui.theme.ZedGlassSurface
-import com.example.ui.theme.ZedPurpleAccent
-import com.example.ui.theme.ZedTextMuted
-import com.example.ui.theme.ZedTextSecondary
-import com.example.ui.theme.ZedTheme
+import com.example.ui.components.zedBorderBeam
+import com.example.ui.components.zedSpotlight
+import com.example.ui.theme.*
 import com.example.ui.viewmodel.ResearchSubTab
 import com.example.ui.viewmodel.ZedCraftUiState
 import com.example.ui.viewmodel.ZedCraftViewModel
@@ -293,24 +288,35 @@ private fun KeywordExplorerSection(
 
         val kwRes: KeywordResearchResult? = uiState.keywordResearchResult
         if (kwRes != null) {
+            val kwShape = RoundedCornerShape(22.dp)
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zedBorderBeam(shape = kwShape, width = 1.4.dp, durationMs = 5200),
+                shape = kwShape,
                 colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.45f))
+                border = BorderStroke(1.dp, ZedGlassBorderStrong.copy(alpha = 0.7f))
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(
+                    modifier = Modifier
+                        .zedSpotlight(ZedCyanPrimary, radiusFraction = 0.85f, alpha = if (ZedTheme.colors.isDark) 0.14f else 0.08f)
+                        .padding(16.dp)
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            ZedEyebrow(text = "KEYWORD OPPORTUNITY SCORE", color = ZedCyanPrimary)
+                            Spacer(modifier = Modifier.height(3.dp))
                             Text(
                                 text = "\"${kwRes.seedKeyword}\"",
                                 style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold
+                                fontWeight = FontWeight.ExtraBold,
+                                color = ZedTextPrimary
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = kwRes.verdict,
                                 style = MaterialTheme.typography.bodySmall,
@@ -318,19 +324,13 @@ private fun KeywordExplorerSection(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = ZedEmeraldSuccess.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, ZedEmeraldSuccess)
-                        ) {
-                            Text(
-                                text = "${kwRes.opportunityScore}/100",
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = ZedEmeraldSuccess,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        AnimatedScoreRing(
+                            score = kwRes.opportunityScore,
+                            label = "Score",
+                            size = 76.dp,
+                            strokeWidth = 7.dp
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -341,21 +341,35 @@ private fun KeywordExplorerSection(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Row(
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        shape = RoundedCornerShape(14.dp),
+                        color = ZedDarkSurfaceElevated,
+                        border = BorderStroke(1.dp, ZedCardBorder)
                     ) {
-                        Text(
-                            text = "Top 10 Avg Views: ${YouTubeApiClient.formatCompact(kwRes.avgTopViews)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color.White,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Median Views: ${YouTubeApiClient.formatCompact(kwRes.medianTopViews)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ZedTextSecondary
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                ZedEyebrow(text = "TOP 10 AVG VIEWS")
+                                Text(
+                                    text = YouTubeApiClient.formatCompact(kwRes.avgTopViews),
+                                    style = ZedNumericStyle.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize),
+                                    color = ZedTextPrimary
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                ZedEyebrow(text = "MEDIAN VIEWS")
+                                Text(
+                                    text = YouTubeApiClient.formatCompact(kwRes.medianTopViews),
+                                    style = ZedNumericStyle.copy(fontSize = MaterialTheme.typography.titleMedium.fontSize),
+                                    color = ZedCyanPrimary
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -383,7 +397,7 @@ private fun KeywordExplorerSection(
                                     val joined = kwRes.autocompleteTerms.joinToString("\n")
                                     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                     cb?.setPrimaryClip(ClipData.newPlainText("Keywords", joined))
-                                    Toast.makeText(context, "Copied long-tail keywords!", Toast.LENGTH_SHORT).show()
+                                    ZedToast.makeText(context, "Copied long-tail keywords!", ZedToast.LENGTH_SHORT).show()
                                 }
                             ) {
                                 Icon(imageVector = Icons.Default.ContentCopy, contentDescription = "Copy", tint = ZedCyanPrimary)
@@ -545,14 +559,14 @@ private fun TrendsAndViralIdeasSection(
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = ZedPurpleAccent,
-                        contentColor = Color.White
+                        contentColor = ZedOnAccentSecondary
                     )
                 ) {
                     if (uiState.isGeneratingTrendIdeas) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(20.dp),
                             strokeWidth = 2.dp,
-                            color = Color.White
+                            color = ZedOnAccentSecondary
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Finding 10 Outlier Video Ideas...")
@@ -600,7 +614,7 @@ private fun TrendsAndViralIdeasSection(
                                     title = "10 Breakout Ideas: $nicheQuery",
                                     content = stripMarkdownToCleanText(uiState.trendIdeasMarkdown)
                                 )
-                                Toast.makeText(context, "Saved ideas to Vault!", Toast.LENGTH_SHORT).show()
+                                ZedToast.makeText(context, "Saved ideas to Vault!", ZedToast.LENGTH_SHORT).show()
                             }
                         ) {
                             Icon(imageVector = Icons.Default.BookmarkAdd, contentDescription = "Save", tint = ZedCyanPrimary)
@@ -718,13 +732,22 @@ private fun CompetitorBenchmarkSection(
 
         val comp: CompetitorComparison? = uiState.competitorComparison
         if (comp != null) {
+            val compShape = RoundedCornerShape(22.dp)
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .zedBorderBeam(shape = compShape, width = 1.4.dp, durationMs = 5400),
+                shape = compShape,
                 colors = CardDefaults.cardColors(containerColor = ZedGlassSurface),
-                border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.45f))
+                border = BorderStroke(1.dp, ZedGlassBorderStrong.copy(alpha = 0.7f))
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
+                Column(
+                    modifier = Modifier
+                        .zedSpotlight(ZedCyanPrimary, radiusFraction = 0.85f, alpha = if (ZedTheme.colors.isDark) 0.12f else 0.07f)
+                        .padding(16.dp)
+                ) {
+                    ZedEyebrow(text = "HEAD-TO-HEAD BENCHMARK", color = ZedCyanPrimary)
+                    Spacer(modifier = Modifier.height(10.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -737,13 +760,19 @@ private fun CompetitorBenchmarkSection(
                             thumbUrl = comp.primaryChannel.thumbnailUrl,
                             accent = ZedCyanPrimary
                         )
-                        Text(
-                            text = "VS",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = ZedAmberWarning,
-                            modifier = Modifier.padding(horizontal = 8.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = ZedAmberWarning.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, ZedAmberWarning.copy(alpha = 0.4f))
+                        ) {
+                            Text(
+                                text = "VS",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = ZedAmberWarning,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
                         ChannelMiniHeader(
                             modifier = Modifier.weight(1f),
                             title = comp.competitorChannel.title,
@@ -753,7 +782,38 @@ private fun CompetitorBenchmarkSection(
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        color = ZedDarkSurfaceElevated,
+                        border = BorderStroke(1.dp, ZedCardBorder)
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
+                            ZedEyebrow(text = "AVG RECENT VIEWS COMPARISON", color = ZedTextMuted)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            ZedHorizontalBarChart(
+                                bars = listOf(
+                                    ZedChartBar(
+                                        label = comp.primaryChannel.title,
+                                        value = comp.primaryAvgViews.toFloat(),
+                                        displayValue = YouTubeApiClient.formatCompact(comp.primaryAvgViews),
+                                        highlight = comp.primaryAvgViews >= comp.competitorAvgViews
+                                    ),
+                                    ZedChartBar(
+                                        label = comp.competitorChannel.title,
+                                        value = comp.competitorAvgViews.toFloat(),
+                                        displayValue = YouTubeApiClient.formatCompact(comp.competitorAvgViews),
+                                        highlight = comp.competitorAvgViews > comp.primaryAvgViews
+                                    )
+                                ),
+                                accent = ZedCyanPrimary
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     ComparisonMetricRow(
                         label = "Subscribers",
@@ -787,7 +847,7 @@ private fun CompetitorBenchmarkSection(
                         Text(
                             text = "• $bullet",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White,
+                            color = ZedTextPrimary,
                             modifier = Modifier.padding(vertical = 3.dp)
                         )
                     }

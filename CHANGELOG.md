@@ -1,5 +1,18 @@
 # ZEDCraft Changelog
 
+## [2.0.0] - 2026-12-01
+### Major 2026 UI Redesign — Obsidian Volt Design System & Native Motion/Charts Engine
+- **Dynamic Theme-Aware Token System (`Color.kt`, `Theme.kt`, `Type.kt`)**: Rebuilt the entire design token architecture around tinted Obsidian neutrals (`#06080A` / `#0B0F12` / `#10151A`) + signature Electric Volt Lime (`#D9FF00`) & Kelly Forest Green (`#007E08`), with snapshot-driven Light/Dark resolution so **every single screen and sub-tab** (including all 6 Optimize sub-tabs, all 4 Research sub-tabs, all 7 Detail screens, Onboarding, and Markdown rendering) renders crisply in both Dark and Light modes with tabular numeric typography (`tnum`) and tighter display tracking.
+- **Floating Glassmorphic Capsule Dock (`MainActivity.kt`)**: Replaced the flat bottom bar with a floating capsule dock featuring a spring-animated sliding active pill, smooth ease-out transitions, specular top-edge sheen, and clean responsive tablet navigation rail.
+- **Tactile Micro-Interactions (`ZedPrimitives.kt`, `ZedMotionAndCharts.kt`)**: Applied Emil Kowalski-inspired tactile press-scale feedback (`0.97`, `<200ms` ease-out), specular hairline card edges, staggered entrances, and Magic UI-inspired animated **Border Beam** & **Radial Spotlight** accents (with full Android Reduced Motion accessibility support).
+- **Sonner-Style Stacked Floating Toasts (`ZedToast.kt`)**: Replaced jarring system toasts with a smooth stacked floating pill toast overlay (`ZedToastHost`) with contextual icons (Success, Copied, Saved, Error, Info) and tap-to-dismiss.
+- **Native Recharts-Style Canvas Data Visualizations**:
+  - **Home Dashboard**: Inline **Upload View Velocity Sparkline** in the Connected Channel Hero, **Recent Uploads Column Chart** in Channel Health, and a **Top Traffic Sources Horizontal Bar Chart** in Owner YouTube Analytics.
+  - **Research**: `AnimatedScoreRing` opportunity gauge in Keyword Explorer and a **Head-to-Head Avg Views Horizontal Bar Chart** in Competitor Benchmark.
+  - **Optimize**: `#1 TOP PICK` border-beam highlight in Title Optimizer, **500-char YouTube Tag Budget Segmented Meter** in Tags & Hashtags, and `AnimatedScoreRing` CTR gauge in Thumbnail Vision Lab.
+  - **Detail Screens**: Interactive **Revenue Mix Donut Chart** (Long-Form AdSense vs Shorts vs Brand Deals) in Revenue & Sponsor Calculator, **Upload Velocity Sparkline** + `AnimatedScoreRing` in Channel Health Audit, and **Segmented Readiness Meter + Animated Counter** in Launch Checklist.
+- **Zero Features Removed & Seamless In-Place Update**: Preserved every screen, button, OAuth flow, Room table, Gemini 4 Hydrogen AI tool, protected brand asset (`SplashLoadingScreen`, `ic_zedcraft_logo`, launcher icons), `applicationId`, signing key, and GitHub auto-updater (`versionCode = 17`, `versionName = "2.0.0"`).
+
 ## [1.5.0] - 2026-11-26
 ### Production UI Redesign & Architecture Upgrade
 - **Obsidian Creator Studio Design System**: Upgraded the app's visual system to a crisp, data-first creator studio aesthetic built on Obsidian Carbon surfaces (`#070B0E` / `#121A21`) paired with ZEDCraft's signature Electric Volt Lime (`#D9FF00`) and Kelly Forest Green (`#007E08`) accents, while preserving all protected brand assets (splash screen, logo, and launcher icon).

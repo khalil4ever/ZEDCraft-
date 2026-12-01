@@ -34,18 +34,18 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.WarningAmber
-import androidx.compose.material3.Button
+import com.example.ui.components.ZedButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.example.ui.components.ZedCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.example.ui.components.ZedIconButton as IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.example.ui.components.ZedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ui.theme.*
 import com.example.ui.theme.ZedBrandKellyGreen
 import com.example.ui.theme.ZedCyan
 import com.example.ui.theme.ZedError
@@ -279,11 +280,11 @@ fun AnimatedScoreRing(
     val clamped = score.coerceIn(0, 100)
     val animatedProgress by animateFloatAsState(
         targetValue = clamped / 100f,
-        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        animationSpec = tween(durationMillis = 820, easing = ZedEaseOut),
         label = "score_ring"
     )
     val ringColor = if (clamped >= 60 && !colors.isDark && clamped < 80) ZedBrandKellyGreen else scoreColor(clamped)
-    val trackColor = colors.border.copy(alpha = 0.45f)
+    val trackColor = colors.border.copy(alpha = 0.55f)
 
     Column(
         modifier = modifier.semantics {
@@ -303,6 +304,15 @@ fun AnimatedScoreRing(
                     useCenter = false,
                     style = Stroke(width = strokeWidth.toPx(), cap = StrokeCap.Round)
                 )
+                if (colors.isDark) {
+                    drawArc(
+                        color = ringColor.copy(alpha = 0.16f),
+                        startAngle = 135f,
+                        sweepAngle = 270f * animatedProgress,
+                        useCenter = false,
+                        style = Stroke(width = (strokeWidth + 6.dp).toPx(), cap = StrokeCap.Round)
+                    )
+                }
                 drawArc(
                     brush = Brush.sweepGradient(
                         listOf(ringColor.copy(alpha = 0.72f), ringColor, ZedViolet)
@@ -316,7 +326,7 @@ fun AnimatedScoreRing(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = "$clamped",
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = ZedNumericStyle.copy(fontSize = MaterialTheme.typography.headlineMedium.fontSize),
                     color = colors.textPrimary,
                     fontWeight = FontWeight.ExtraBold
                 )
