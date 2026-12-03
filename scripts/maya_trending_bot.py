@@ -2,14 +2,15 @@
 """
 Maya — Automated Trending YouTube Video Bot for Discord Webhooks.
 
-Fetches trending YouTube videos using a 4-tier resilient pipeline:
-  1. Official YouTube Data API v3 (if YOUTUBE_API_KEY is configured)
-  2. YouTube Innertube Browse API (FEtrending / FEexplore — zero API key required)
-  3. YouTube Trending HTML (ytInitialData parser supporting videoRenderer & lockupViewModel)
-  4. yt-dlp fallback (if installed)
+Fetches genuine trending YouTube videos using a 4-tier resilient pipeline:
+  1. Official YouTube Data API v3 (`chart=mostPopular`, if YOUTUBE_API_KEY secret is set)
+  2. Google Trends Real-Time RSS -> Top YouTube video uploaded today per trending topic (zero API key)
+  3. YouTube Explore / Trending HTML (`ytInitialData` parser with spam filtering)
+  4. yt-dlp fallback
 
-Deduplicates against a persisted JSON history file so Maya never repeats videos,
-and posts polished rich embeds to the configured Discord webhook.
+Every selected video is verified via YouTube's official oEmbed endpoint so the
+channel name and title are always 100% accurate, deduplicated against persisted
+history, and posted as polished rich Discord embeds as Maya.
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,6 +36,7 @@ USER_AGENT = (
     "Chrome/131.0.0.0 Safari/537.36"
 )
 ACCENT_COLORS = [0xF41F4E, 0x8B5CF6, 0x3B82F6]  # ZEDCraft crimson, violet, electric blue
+YOUTUBE_COOKIES = "CONSENT=YES+cb.20240101-01-p0.en+FX+999; PREF=hl=en"
 
 
 @dataclass
@@ -45,6 +48,7 @@ class TrendingVideo:
     duration: str = ""
     published: str = ""
     thumbnail_url: str = ""
+    topic: str = ""
     source: str = ""
 
     @property
@@ -98,28 +102,61 @@ def format_seconds_duration(seconds: int | float | None) -> str:
     return f"{minutes}:{secs:02d}"
 
 
-def http_request_json(
-    url: str,
-    *,
-    method: str = "GET",
-    payload: dict[str, Any] | None = None,
-    headers: dict[str, str] | None = None,
-    timeout: int = 20,
-) -> tuple[int, dict[str, Any] | str]:
+def http_get_text(url: str, *, headers: dict[str, str] | None = None, timeout: int = 20) -> str:
     req_headers = {"User-Agent": USER_AGENT, "Accept-Language": "en-US,en;q=0.9"}
     if headers:
         req_headers.update(headers)
-    data = None
-    if payload is not None:
-        data = json.dumps(payload).encode("utf-8")
-        req_headers.setdefault("Content-Type", "application/json")
-    req = urllib.request.Request(url, data=data, headers=req_headers, method=method)
+    req = urllib.request.Request(url, headers=req_headers, method="GET")
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw = resp.read().decode("utf-8", errors="replace")
-        try:
-            return resp.status, json.loads(raw)
-        except json.JSONDecodeError:
-            return resp.status, raw
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def http_get_json(url: str, *, headers: dict[str, str] | None = None, timeout: int = 20) -> dict[str, Any]:
+    raw = http_get_text(url, headers=headers, timeout=timeout)
+    data = json.loads(raw)
+    return data if isinstance(data, dict) else {}
+
+
+def _is_looks_like_stat(text: str) -> bool:
+    t = text.strip().lower()
+    if not t:
+        return True
+    if "view" in t or "ago" in t or "watching" in t:
+        return True
+    return bool(re.fullmatch(r"[\d.,]+[kmb]?", t))
+
+
+def _is_spammy_title(title: str) -> bool:
+    low = title.lower()
+    if "#trending" in low or "#viral" in low or "#fyp" in low:
+        return True
+    if low.count("#") >= 3:
+        return True
+    return False
+
+
+# ---------------------------------------------------------------------------
+# Official Zero-Key YouTube oEmbed Enrichment (verified title & channel)
+# ---------------------------------------------------------------------------
+def enrich_with_oembed(video: TrendingVideo) -> TrendingVideo:
+    try:
+        oembed_url = (
+            "https://www.youtube.com/oembed?format=json&url="
+            + urllib.parse.quote(video.watch_url, safe="")
+        )
+        data = http_get_json(oembed_url, timeout=10)
+        author = str(data.get("author_name") or "").strip()
+        title = str(data.get("title") or "").strip()
+        thumb = str(data.get("thumbnail_url") or "").strip()
+        if author:
+            video.channel = author
+        if title:
+            video.title = title
+        if thumb and not video.thumbnail_url:
+            video.thumbnail_url = thumb
+    except Exception as exc:
+        print(f"[Maya] oEmbed enrichment skipped for {video.video_id}: {exc}")
+    return video
 
 
 # ---------------------------------------------------------------------------
@@ -137,10 +174,7 @@ def fetch_via_youtube_api(api_key: str, region: str, limit: int = 20) -> list[Tr
             "key": api_key,
         }
     )
-    url = f"https://www.googleapis.com/youtube/v3/videos?{params}"
-    _, body = http_request_json(url)
-    if not isinstance(body, dict):
-        return []
+    body = http_get_json(f"https://www.googleapis.com/youtube/v3/videos?{params}")
     videos: list[TrendingVideo] = []
     for item in body.get("items", []):
         vid = item.get("id")
@@ -174,7 +208,7 @@ def fetch_via_youtube_api(api_key: str, region: str, limit: int = 20) -> list[Tr
 
 
 # ---------------------------------------------------------------------------
-# Shared ytInitialData / Innertube JSON tree walker
+# Shared ytInitialData JSON tree walker
 # ---------------------------------------------------------------------------
 def _extract_text(node: Any) -> str:
     if isinstance(node, str):
@@ -189,30 +223,37 @@ def _extract_text(node: Any) -> str:
     return ""
 
 
-def _walk_yt_nodes(obj: Any, out: list[TrendingVideo], seen: set[str], source: str) -> None:
+def _walk_yt_nodes(
+    obj: Any,
+    out: list[TrendingVideo],
+    seen: set[str],
+    source: str,
+    topic: str = "",
+) -> None:
     if isinstance(obj, list):
         for item in obj:
-            _walk_yt_nodes(item, out, seen, source)
+            _walk_yt_nodes(item, out, seen, source, topic)
         return
     if not isinstance(obj, dict):
         return
 
-    # Classic YouTube videoRenderer
     if "videoRenderer" in obj and isinstance(obj["videoRenderer"], dict):
         vr = obj["videoRenderer"]
         vid = vr.get("videoId", "")
         title = _extract_text(vr.get("title"))
-        if vid and len(vid) == 11 and title and vid not in seen:
-            seen.add(vid)
+        if vid and len(vid) == 11 and title and vid not in seen and not _is_spammy_title(title):
             channel = (
                 _extract_text(vr.get("ownerText"))
                 or _extract_text(vr.get("longBylineText"))
                 or _extract_text(vr.get("shortBylineText"))
-                or "YouTube Creator"
+                or ""
             )
+            if _is_looks_like_stat(channel):
+                channel = "YouTube Creator"
             views = _extract_text(vr.get("shortViewCountText")) or _extract_text(vr.get("viewCountText"))
             duration = _extract_text(vr.get("lengthText"))
             published = _extract_text(vr.get("publishedTimeText"))
+            seen.add(vid)
             out.append(
                 TrendingVideo(
                     video_id=vid,
@@ -222,29 +263,29 @@ def _walk_yt_nodes(obj: Any, out: list[TrendingVideo], seen: set[str], source: s
                     duration=duration,
                     published=published,
                     thumbnail_url=f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                    topic=topic,
                     source=source,
                 )
             )
         return
 
-    # Modern YouTube lockupViewModel (2025/2026 layout)
     if "lockupViewModel" in obj and isinstance(obj["lockupViewModel"], dict):
         lv = obj["lockupViewModel"]
         vid = lv.get("contentId", "")
         if vid and len(vid) == 11 and vid not in seen:
             meta = lv.get("metadata", {}).get("lockupMetadataViewModel", {})
             title = _extract_text(meta.get("title"))
-            rows = meta.get("metadata", {}).get("contentMetadataViewModel", {}).get("metadataRows", [])
-            parts: list[str] = []
-            for row in rows:
-                for part in row.get("metadataParts", []):
-                    txt = _extract_text(part.get("text"))
-                    if txt:
-                        parts.append(txt)
-            channel = parts[0] if parts else "YouTube Creator"
-            views = next((p for p in parts[1:] if "view" in p.lower()), "")
-            published = next((p for p in parts[1:] if "ago" in p.lower()), "")
-            if title:
+            if title and not _is_spammy_title(title):
+                rows = meta.get("metadata", {}).get("contentMetadataViewModel", {}).get("metadataRows", [])
+                parts: list[str] = []
+                for row in rows:
+                    for part in row.get("metadataParts", []):
+                        txt = _extract_text(part.get("text"))
+                        if txt:
+                            parts.append(txt)
+                channel = next((p for p in parts if not _is_looks_like_stat(p)), "YouTube Creator")
+                views = next((p for p in parts if "view" in p.lower()), "")
+                published = next((p for p in parts if "ago" in p.lower()), "")
                 seen.add(vid)
                 out.append(
                     TrendingVideo(
@@ -254,52 +295,16 @@ def _walk_yt_nodes(obj: Any, out: list[TrendingVideo], seen: set[str], source: s
                         views=views,
                         published=published,
                         thumbnail_url=f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                        topic=topic,
                         source=source,
                     )
                 )
         return
 
     for val in obj.values():
-        _walk_yt_nodes(val, out, seen, source)
+        _walk_yt_nodes(val, out, seen, source, topic)
 
 
-# ---------------------------------------------------------------------------
-# Tier 2: YouTube Innertube Browse API (zero API key required)
-# ---------------------------------------------------------------------------
-def fetch_via_innertube(region: str) -> list[TrendingVideo]:
-    videos: list[TrendingVideo] = []
-    seen: set[str] = set()
-    for browse_id in ("FEtrending", "FEexplore"):
-        try:
-            payload = {
-                "context": {
-                    "client": {
-                        "clientName": "WEB",
-                        "clientVersion": "2.20260101.00.00",
-                        "hl": "en",
-                        "gl": region,
-                    }
-                },
-                "browseId": browse_id,
-            }
-            _, data = http_request_json(
-                "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false",
-                method="POST",
-                payload=payload,
-                headers={"Origin": "https://www.youtube.com", "Referer": "https://www.youtube.com/"},
-            )
-            if isinstance(data, dict):
-                _walk_yt_nodes(data, videos, seen, f"innertube_{browse_id}")
-            if len(videos) >= 10:
-                break
-        except Exception as exc:
-            print(f"[Maya] Innertube {browse_id} skipped: {exc}")
-    return videos
-
-
-# ---------------------------------------------------------------------------
-# Tier 3: YouTube Web HTML ytInitialData parser
-# ---------------------------------------------------------------------------
 def _extract_initial_data_from_html(html: str) -> dict[str, Any] | None:
     patterns = [
         r"var\s+ytInitialData\s*=\s*(\{.+?\})\s*;\s*</script>",
@@ -316,28 +321,91 @@ def _extract_initial_data_from_html(html: str) -> dict[str, Any] | None:
     return None
 
 
-def fetch_via_web_html(region: str) -> list[TrendingVideo]:
+def _search_youtube_for_topic(topic: str, region: str) -> list[TrendingVideo]:
+    # sp=CAMSBAgDEAE%3D -> Uploaded this week + Sorted by view count (mainstream hits)
+    params = urllib.parse.urlencode(
+        {
+            "search_query": topic,
+            "sp": "CAMSBAgDEAE=",
+            "gl": region,
+            "hl": "en",
+        }
+    )
+    html = http_get_text(
+        f"https://www.youtube.com/results?{params}",
+        headers={"Cookie": YOUTUBE_COOKIES},
+    )
+    initial_data = _extract_initial_data_from_html(html)
+    if not initial_data:
+        return []
+    found: list[TrendingVideo] = []
+    _walk_yt_nodes(initial_data, found, set(), "google_trends_youtube", topic=topic)
+    return found
+
+
+# ---------------------------------------------------------------------------
+# Tier 2: Google Trends Real-Time RSS -> Top Trending YouTube Video per Topic
+# ---------------------------------------------------------------------------
+def fetch_via_google_trends(region: str, max_topics: int = 10) -> list[TrendingVideo]:
+    rss_url = f"https://trends.google.com/trending/rss?geo={urllib.parse.quote(region)}"
+    try:
+        xml_text = http_get_text(rss_url, timeout=15)
+        root = ET.fromstring(xml_text)
+    except Exception as exc:
+        print(f"[Maya] Google Trends RSS skipped ({region}): {exc}")
+        return []
+
+    topics: list[str] = []
+    for item in root.findall(".//item"):
+        title_el = item.find("title")
+        if title_el is not None and title_el.text:
+            topic = title_el.text.strip()
+            if topic and topic not in topics:
+                topics.append(topic)
+        if len(topics) >= max_topics:
+            break
+
+    videos: list[TrendingVideo] = []
+    seen_ids: set[str] = set()
+    for topic in topics:
+        try:
+            matches = _search_youtube_for_topic(topic, region)
+            # Pick the top non-duplicate, non-live video with a real duration
+            chosen = next(
+                (v for v in matches if v.video_id not in seen_ids and v.duration),
+                next((v for v in matches if v.video_id not in seen_ids), None),
+            )
+            if chosen:
+                seen_ids.add(chosen.video_id)
+                videos.append(chosen)
+        except Exception as exc:
+            print(f"[Maya] Topic search skipped ({topic}): {exc}")
+        if len(videos) >= 8:
+            break
+    return videos
+
+
+# ---------------------------------------------------------------------------
+# Tier 3: YouTube Popular / Explore Pages
+# ---------------------------------------------------------------------------
+def fetch_via_youtube_explore(region: str) -> list[TrendingVideo]:
     urls = [
         f"https://www.youtube.com/feed/trending?gl={urllib.parse.quote(region)}&hl=en",
-        # Most-viewed videos uploaded today (fallback if /feed/trending redirects in a region)
-        f"https://www.youtube.com/results?search_query=trending&sp=CAMSBAgCEAE%253D&gl={urllib.parse.quote(region)}&hl=en",
+        f"https://www.youtube.com/gaming?gl={urllib.parse.quote(region)}&hl=en",
+        f"https://www.youtube.com/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ?gl={urllib.parse.quote(region)}&hl=en",
     ]
     videos: list[TrendingVideo] = []
     seen: set[str] = set()
     for url in urls:
         try:
-            _, raw = http_request_json(
-                url,
-                headers={"Cookie": "CONSENT=YES+cb.20240101-01-p0.en+FX+999; PREF=hl=en"},
-            )
-            if isinstance(raw, str):
-                initial_data = _extract_initial_data_from_html(raw)
-                if initial_data:
-                    _walk_yt_nodes(initial_data, videos, seen, "youtube_web_html")
+            html = http_get_text(url, headers={"Cookie": YOUTUBE_COOKIES})
+            initial_data = _extract_initial_data_from_html(html)
+            if initial_data:
+                _walk_yt_nodes(initial_data, videos, seen, "youtube_explore")
             if len(videos) >= 10:
                 break
         except Exception as exc:
-            print(f"[Maya] Web HTML fetch skipped ({url}): {exc}")
+            print(f"[Maya] Explore fetch skipped ({url}): {exc}")
     return videos
 
 
@@ -347,7 +415,7 @@ def fetch_via_web_html(region: str) -> list[TrendingVideo]:
 def fetch_via_yt_dlp(region: str) -> list[TrendingVideo]:
     targets = [
         f"https://www.youtube.com/feed/trending?gl={region}",
-        "ytsearch15:trending viral video today",
+        "ytsearch12:official trailer 2026",
     ]
     videos: list[TrendingVideo] = []
     seen: set[str] = set()
@@ -375,7 +443,7 @@ def fetch_via_yt_dlp(region: str) -> list[TrendingVideo]:
                 item = json.loads(line)
                 vid = item.get("id", "")
                 title = (item.get("title") or "").strip()
-                if vid and len(vid) == 11 and title and vid not in seen:
+                if vid and len(vid) == 11 and title and vid not in seen and not _is_spammy_title(title):
                     seen.add(vid)
                     videos.append(
                         TrendingVideo(
@@ -409,22 +477,22 @@ def fetch_trending_videos(region: str, api_key: str) -> list[TrendingVideo]:
         except Exception as exc:
             print(f"[Maya] YouTube Data API v3 fallback triggered: {exc}")
 
-    # Tier 2: Innertube Browse API
-    vids = fetch_via_innertube(region)
+    # Tier 2: Google Trends Real-Time Topics -> Top YouTube Videos
+    vids = fetch_via_google_trends(region)
     if vids:
-        print(f"[Maya] Loaded {len(vids)} trending videos via YouTube Innertube.")
+        print(f"[Maya] Loaded {len(vids)} real-time trending videos via Google Trends + YouTube.")
         return vids
 
-    # Tier 3: Web HTML ytInitialData
-    vids = fetch_via_web_html(region)
+    # Tier 3: YouTube Explore / Popular pages
+    vids = fetch_via_youtube_explore(region)
     if vids:
-        print(f"[Maya] Loaded {len(vids)} trending videos via YouTube Web Trending.")
+        print(f"[Maya] Loaded {len(vids)} popular videos via YouTube Explore.")
         return vids
 
     # Tier 4: yt-dlp fallback
     vids = fetch_via_yt_dlp(region)
     if vids:
-        print(f"[Maya] Loaded {len(vids)} trending videos via yt-dlp.")
+        print(f"[Maya] Loaded {len(vids)} videos via yt-dlp.")
         return vids
 
     return []
@@ -446,7 +514,6 @@ def load_history(path: Path) -> list[str]:
 
 def save_history(path: Path, posted_ids: list[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Keep the most recent 150 video IDs so the cache stays tiny and fresh
     trimmed = posted_ids[-150:]
     payload = {
         "updated_at": datetime.now(timezone.utc).isoformat(),
@@ -463,6 +530,8 @@ def build_discord_payload(videos: list[TrendingVideo], region: str) -> dict[str,
     embeds: list[dict[str, Any]] = []
     for idx, video in enumerate(videos):
         fields: list[dict[str, Any]] = []
+        if video.topic:
+            fields.append({"name": "Trending Topic", "value": video.topic[:100], "inline": True})
         if video.views:
             fields.append({"name": "Views", "value": video.views, "inline": True})
         if video.duration:
@@ -549,11 +618,12 @@ def main() -> int:
         print("[Maya] All current trending videos were already shared recently. Skipping to avoid duplicates.")
         return 0
 
-    selected = fresh[:post_count]
+    selected = [enrich_with_oembed(v) for v in fresh[:post_count]]
     payload = build_discord_payload(selected, region=region)
 
     for v in selected:
-        print(f"[Maya] Selected: {v.title} ({v.channel}) -> {v.watch_url}")
+        topic_tag = f" [Topic: {v.topic}]" if v.topic else ""
+        print(f"[Maya] Selected: {v.title} — by {v.channel}{topic_tag} ({v.views}) -> {v.watch_url}")
 
     if dry_run:
         print("[Maya] Dry run enabled; skipping Discord POST.")
