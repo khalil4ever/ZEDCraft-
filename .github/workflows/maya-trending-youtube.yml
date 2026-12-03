@@ -1,0 +1,53 @@
+name: Maya — Trending YouTube Auto-Poster
+
+on:
+  schedule:
+    # Runs automatically every 6 hours (00:00, 06:00, 12:00, 18:00 UTC)
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      region:
+        description: "YouTube Trending country code (e.g. US, GB, ZA, ZM, CA)"
+        required: false
+        default: "US"
+      count:
+        description: "Number of trending videos to share (1-5)"
+        required: false
+        default: "3"
+
+permissions:
+  contents: read
+
+jobs:
+  share-trending:
+    name: Fetch Trending YouTube Videos & Post as Maya
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install yt-dlp fallback
+        run: python -m pip install --quiet --upgrade yt-dlp
+
+      - name: Restore Maya posted-video history
+        uses: actions/cache@v4
+        with:
+          path: .maya_cache
+          key: maya-history-${{ github.run_id }}
+          restore-keys: |
+            maya-history-
+
+      - name: Run Maya Trending YouTube Bot
+        env:
+          MAYA_DISCORD_WEBHOOK: ${{ secrets.MAYA_DISCORD_WEBHOOK }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+          MAYA_REGION: ${{ inputs.region || 'US' }}
+          MAYA_POST_COUNT: ${{ inputs.count || '3' }}
+          MAYA_HISTORY_FILE: .maya_cache/history.json
+        run: python3 scripts/maya_trending_bot.py
