@@ -1,4 +1,4 @@
-name: Maya — Trending YouTube Auto-Poster
+name: Maya — Trending AI Automation Auto-Poster
 
 on:
   schedule:
@@ -7,15 +7,15 @@ on:
   workflow_dispatch:
     inputs:
       region:
-        description: "YouTube Trending country code (e.g. US, GB, ZA, ZM, CA)"
+        description: "YouTube search country code (e.g. US, GB, ZA, ZM, CA)"
         required: false
         default: "US"
       count:
-        description: "Number of trending videos to share (1-5)"
+        description: "Max qualifying automation videos to share (1-5)"
         required: false
-        default: "3"
+        default: "2"
       dry_run:
-        description: "Test fetch without posting to Discord (0 = post, 1 = dry run)"
+        description: "Test without posting to Discord (0 = post, 1 = dry run)"
         required: false
         default: "0"
 
@@ -23,8 +23,8 @@ permissions:
   contents: read
 
 jobs:
-  share-trending:
-    name: Fetch Trending YouTube Videos & Post as Maya
+  share-trending-automation:
+    name: Find Copyable AI Automation Videos & Post as Maya
     runs-on: ubuntu-latest
 
     steps:
@@ -36,10 +36,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install yt-dlp fallback
-        run: python -m pip install --quiet --upgrade yt-dlp
-
-      - name: Restore Maya posted-video history
+      - name: Restore Maya history & keyword rotation state
         uses: actions/cache@v4
         with:
           path: .maya_cache
@@ -47,12 +44,15 @@ jobs:
           restore-keys: |
             maya-history-
 
-      - name: Run Maya Trending YouTube Bot
+      - name: Run Maya AI Automation Bot
         env:
           MAYA_DISCORD_WEBHOOK: ${{ secrets.MAYA_DISCORD_WEBHOOK }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
           MAYA_REGION: ${{ inputs.region || 'US' }}
-          MAYA_POST_COUNT: ${{ inputs.count || '3' }}
+          MAYA_POST_COUNT: ${{ inputs.count || '2' }}
+          MAYA_KEYWORDS_PER_RUN: "4"
+          MAYA_MIN_SCORE: "8"
           MAYA_DRY_RUN: ${{ inputs.dry_run || '0' }}
           MAYA_HISTORY_FILE: .maya_cache/history.json
         run: python3 scripts/maya_trending_bot.py
