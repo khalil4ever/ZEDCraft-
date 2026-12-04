@@ -410,14 +410,9 @@ fun ProfileScreen(
                             }
                         }
                         Spacer(modifier = Modifier.width(8.dp))
-                        Switch(
+                        com.example.ui.components.UiMomentsInkSwitch(
                             checked = uiState.isMilestoneNotificationsEnabled,
-                            onCheckedChange = { viewModel.toggleMilestoneNotifications(it) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = colors.onAccentPrimary,
-                                checkedTrackColor = colors.accentPrimary,
-                                uncheckedBorderColor = colors.border
-                            )
+                            onCheckedChange = { viewModel.toggleMilestoneNotifications(it) }
                         )
                     }
 
@@ -561,14 +556,9 @@ fun ProfileScreen(
                                 )
                             }
                         }
-                        Switch(
+                        com.example.ui.components.UiMomentsInkSwitch(
                             checked = uiState.isDarkTheme,
-                            onCheckedChange = { viewModel.toggleTheme(it) },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = colors.onAccentPrimary,
-                                checkedTrackColor = colors.accentPrimary,
-                                uncheckedBorderColor = colors.border
-                            )
+                            onCheckedChange = { viewModel.toggleTheme(it) }
                         )
                     }
 
@@ -612,17 +602,12 @@ fun ProfileScreen(
                                 )
                             }
                         }
-                        Switch(
+                        com.example.ui.components.UiMomentsInkSwitch(
                             checked = uiState.isBackdropEnabled,
                             onCheckedChange = {
                                 viewModel.toggleBackdrop(it)
                                 if (!it) showBackdropIntensity = false
-                            },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = colors.onAccentPrimary,
-                                checkedTrackColor = colors.accentPrimary,
-                                uncheckedBorderColor = colors.border
-                            )
+                            }
                         )
                     }
 

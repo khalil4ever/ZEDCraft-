@@ -1070,13 +1070,9 @@ private fun ProMedia3LocalClipperView(
                             Text("9:16 YouTube Shorts Crop", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.textPrimary)
                             Text("Hardware center-crop for vertical Shorts", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
                         }
-                        Switch(
+                        com.example.ui.components.UiMomentsInkSwitch(
                             checked = verticalShorts9x16,
-                            onCheckedChange = { verticalShorts9x16 = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = colors.onAccentPrimary,
-                                checkedTrackColor = colors.accentPrimary
-                            )
+                            onCheckedChange = { verticalShorts9x16 = it }
                         )
                     }
 
@@ -1091,13 +1087,9 @@ private fun ProMedia3LocalClipperView(
                             Text("Mute Original Audio", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = colors.textPrimary)
                             Text("Remove audio track for voiceover/music", style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
                         }
-                        Switch(
+                        com.example.ui.components.UiMomentsInkSwitch(
                             checked = muteAudio,
-                            onCheckedChange = { muteAudio = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = colors.onAccentPrimary,
-                                checkedTrackColor = colors.accentPrimary
-                            )
+                            onCheckedChange = { muteAudio = it }
                         )
                     }
 

@@ -22,10 +22,14 @@ import androidx.core.content.ContextCompat
 import com.example.ui.components.AiInteractiveTutorialModal
 import com.example.ui.components.CuteAiMascotMotionOrb
 import com.example.ui.components.MilestoneCelebrationBanner
+import com.example.ui.components.UiMomentsDownloadRing
+import com.example.ui.components.UiMomentsSwipeToConfirm
 import com.example.ui.components.WHATSAPP_LETS_YOUTUBE_URL
 import com.example.ui.components.WhatsAppCommunityMotionBar
 import com.example.ui.components.ZedToast
 import com.example.ui.screens.WatchAndClipScreen
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
@@ -934,6 +938,7 @@ private fun ZedCraftGlowingUpdateModal(
     viewModel: ZedCraftViewModel,
     onOpenUnknownSourcesSettings: () -> Unit
 ) {
+    val colors = ZedTheme.colors
     val scope = rememberCoroutineScope()
     var isVisible by remember { mutableStateOf(false) }
 
@@ -944,35 +949,26 @@ private fun ZedCraftGlowingUpdateModal(
     val animateDismiss: (() -> Unit) -> Unit = { onFinished ->
         scope.launch {
             isVisible = false
-            delay(210L)
+            delay(180L)
             onFinished()
         }
     }
 
     val infiniteTransition = rememberInfiniteTransition(label = "update_modal_glow")
     val pulseAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.95f,
+        initialValue = 0.42f,
+        targetValue = 0.88f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1600, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 1800, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "border_glow_alpha"
-    )
-    val iconScalePulse by infiniteTransition.animateFloat(
-        initialValue = 0.96f,
-        targetValue = 1.06f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "icon_scale_pulse"
     )
 
     val releaseInfo = uiState.githubReleaseInfo
     val versionStr = releaseInfo?.cleanVersionNumber ?: BuildConfig.VERSION_NAME
 
-    // Clean short "What's new" lines (skip markdown headers and blank lines)
+    // Compact "What's new" preview (up to 3 crisp bullets)
     val whatsNewLines = remember(releaseInfo?.releaseNotes) {
         releaseInfo?.releaseNotes
             ?.lines()
@@ -987,7 +983,7 @@ private fun ZedCraftGlowingUpdateModal(
                     .trim()
             }
             ?.filter { it.isNotBlank() && !it.startsWith("ZEDCraft v", ignoreCase = true) }
-            ?.take(6)
+            ?.take(3)
             .orEmpty()
     }
 
@@ -1014,66 +1010,64 @@ private fun ZedCraftGlowingUpdateModal(
         },
         properties = DialogProperties(
             dismissOnBackPress = !uiState.isDownloadingUpdate,
-            dismissOnClickOutside = false,
+            dismissOnClickOutside = !uiState.isDownloadingUpdate,
             usePlatformDefaultWidth = false
         )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            ZedDarkBackground.copy(alpha = 0.88f),
-                            ZedDarkBackground.copy(alpha = 0.96f)
-                        )
-                    )
-                )
-                .padding(horizontal = 24.dp),
+                .background(Color.Black.copy(alpha = 0.56f))
+                .padding(horizontal = 28.dp),
             contentAlignment = Alignment.Center
         ) {
             AnimatedVisibility(
                 visible = isVisible,
-                enter = fadeIn(tween(240)) + scaleIn(initialScale = 0.88f, animationSpec = tween(260, easing = FastOutSlowInEasing)),
-                exit = fadeOut(tween(200)) + scaleOut(targetScale = 0.92f, animationSpec = tween(200)) + slideOutVertically(targetOffsetY = { it / 6 }, animationSpec = tween(200))
+                enter = fadeIn(tween(200)) + scaleIn(
+                    initialScale = 0.90f,
+                    animationSpec = spring(dampingRatio = 0.74f, stiffness = 420f)
+                ),
+                exit = fadeOut(tween(170)) + scaleOut(
+                    targetScale = 0.92f,
+                    animationSpec = tween(170)
+                ) + slideOutVertically(targetOffsetY = { it / 8 }, animationSpec = tween(170))
             ) {
-                // Outer glowing halo + dark glassmorphism card in #D9FF00 & #007E08
+                val cardShape = RoundedCornerShape(24.dp)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .widthIn(max = 304.dp)
                         .shadow(
-                            elevation = 28.dp,
-                            shape = RoundedCornerShape(28.dp),
-                            ambientColor = ZedCyanPrimary.copy(alpha = pulseAlpha * 0.65f),
-                            spotColor = com.example.ui.theme.ZedBrandKellyGreen.copy(alpha = pulseAlpha * 0.85f)
+                            elevation = 24.dp,
+                            shape = cardShape,
+                            ambientColor = ZedCyanPrimary.copy(alpha = pulseAlpha * 0.45f),
+                            spotColor = ZedCyanPrimary.copy(alpha = pulseAlpha * 0.55f)
                         )
-                        .clip(RoundedCornerShape(28.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(
-                                    ZedDarkSurfaceElevated,
-                                    ZedGlassSurface
-                                )
-                            )
+                        .clip(cardShape)
+                        .zedGlassSurface(
+                            shape = cardShape,
+                            fill = if (colors.isDark) Color(0xF2120E18) else Color(0xFAFFFFFF),
+                            isDark = colors.isDark,
+                            sheenStrength = 1.15f
                         )
                         .border(
                             width = 1.dp,
                             brush = Brush.linearGradient(
                                 colors = listOf(
-                                    ZedCyanPrimary.copy(alpha = pulseAlpha * 0.45f),
-                                    ZedCardBorder,
-                                    com.example.ui.theme.ZedBrandKellyGreen.copy(alpha = pulseAlpha * 0.45f)
+                                    ZedCyanPrimary.copy(alpha = pulseAlpha * 0.55f),
+                                    colors.border.copy(alpha = 0.7f),
+                                    ZedEmeraldSuccess.copy(alpha = pulseAlpha * 0.40f)
                                 )
                             ),
-                            shape = RoundedCornerShape(28.dp)
+                            shape = cardShape
                         )
-                        .zedBorderBeam(shape = RoundedCornerShape(28.dp), width = 1.6.dp, durationMs = 4200)
-                        .padding(24.dp)
+                        .padding(horizontal = 16.dp, vertical = 16.dp)
                 ) {
                     AnimatedContent(
                         targetState = modalMode,
                         transitionSpec = {
-                            fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+                            (fadeIn(tween(200)) + scaleIn(initialScale = 0.96f, animationSpec = tween(200))) togetherWith
+                                fadeOut(tween(150))
                         },
                         label = "update_modal_state_transition"
                     ) { mode ->
@@ -1083,96 +1077,95 @@ private fun ZedCraftGlowingUpdateModal(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    // Glowing modern 2026 rocket icon badge
-                                    Box(
-                                        modifier = Modifier
-                                            .size((64 * iconScalePulse).dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                Brush.linearGradient(
-                                                    colors = listOf(
-                                                        ZedCyanPrimary.copy(alpha = 0.24f),
-                                                        ZedPurpleAccent.copy(alpha = 0.28f)
-                                                    )
-                                                )
+                                    // Compact header row: Mini Download Ring + Title + Version pill + Close button
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        UiMomentsDownloadRing(
+                                            progress = 0f,
+                                            isDownloading = false,
+                                            size = 38.dp,
+                                            strokeWidth = 3.dp,
+                                            accentColor = ZedCyanPrimary
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Update Available",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = ZedTextPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
-                                            .border(
-                                                width = 1.5.dp,
-                                                brush = Brush.linearGradient(
-                                                    colors = listOf(ZedCyanPrimary, ZedPurpleAccent)
-                                                ),
-                                                shape = CircleShape
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.RocketLaunch,
-                                            contentDescription = "New Update Available",
-                                            tint = ZedCyanPrimary,
-                                            modifier = Modifier.size(30.dp)
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.height(16.dp))
-
-                                    Text(
-                                        text = "New Update Available",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = ZedTextPrimary,
-                                        textAlign = TextAlign.Center
-                                    )
-
-                                    Spacer(modifier = Modifier.height(6.dp))
-
-                                    Surface(
-                                        color = ZedCyanPrimary.copy(alpha = 0.14f),
-                                        shape = RoundedCornerShape(50),
-                                        border = BorderStroke(1.dp, ZedCyanPrimary.copy(alpha = 0.4f))
-                                    ) {
-                                        Text(
-                                            text = "v${BuildConfig.VERSION_NAME}  →  v$versionStr",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.Bold,
-                                            color = ZedCyanPrimary,
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                                        )
+                                            Spacer(modifier = Modifier.height(2.dp))
+                                            Surface(
+                                                color = ZedCyanPrimary.copy(alpha = 0.14f),
+                                                shape = RoundedCornerShape(50),
+                                                border = BorderStroke(0.75.dp, ZedCyanPrimary.copy(alpha = 0.35f))
+                                            ) {
+                                                Text(
+                                                    text = "v${BuildConfig.VERSION_NAME} → v$versionStr",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = ZedCyanPrimary,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .size(28.dp)
+                                                .clip(CircleShape)
+                                                .background(
+                                                    if (colors.isDark) Color.White.copy(alpha = 0.08f)
+                                                    else Color.Black.copy(alpha = 0.06f)
+                                                )
+                                                .clickable {
+                                                    animateDismiss { viewModel.dismissAutoUpdateDialog() }
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "Dismiss",
+                                                tint = ZedTextSecondary,
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                        }
                                     }
 
                                     if (whatsNewLines.isNotEmpty()) {
-                                        Spacer(modifier = Modifier.height(16.dp))
+                                        Spacer(modifier = Modifier.height(12.dp))
                                         Surface(
-                                            color = ZedDarkBackground.copy(alpha = 0.65f),
-                                            shape = RoundedCornerShape(16.dp),
-                                            border = BorderStroke(1.dp, ZedCardBorder),
+                                            color = if (colors.isDark) Color(0x9908060C) else Color(0xFFF4EEF2),
+                                            shape = RoundedCornerShape(14.dp),
+                                            border = BorderStroke(0.75.dp, colors.border.copy(alpha = 0.65f)),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Column(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .heightIn(max = 104.dp)
+                                                    .heightIn(max = 72.dp)
                                                     .verticalScroll(rememberScrollState())
-                                                    .padding(12.dp),
-                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
                                             ) {
-                                                Text(
-                                                    text = "What's new",
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = ZedEmeraldSuccess
-                                                )
                                                 whatsNewLines.forEach { bullet ->
                                                     Row(verticalAlignment = Alignment.Top) {
                                                         Text(
                                                             text = "• ",
-                                                            style = MaterialTheme.typography.bodySmall,
+                                                            style = MaterialTheme.typography.labelSmall,
                                                             color = ZedCyanPrimary,
                                                             fontWeight = FontWeight.Bold
                                                         )
                                                         Text(
                                                             text = bullet,
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = ZedTextSecondary
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = ZedTextSecondary,
+                                                            maxLines = 2,
+                                                            overflow = TextOverflow.Ellipsis
                                                         )
                                                     }
                                                 }
@@ -1180,43 +1173,18 @@ private fun ZedCraftGlowingUpdateModal(
                                         }
                                     }
 
-                                    Spacer(modifier = Modifier.height(20.dp))
+                                    Spacer(modifier = Modifier.height(14.dp))
 
-                                    // 1. "Update Now" (primary, glowing, full width)
-                                    Button(
-                                        onClick = { viewModel.startInAppUpdateDownload() },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(50.dp)
-                                            .shadow(
-                                                elevation = 14.dp,
-                                                shape = RoundedCornerShape(14.dp),
-                                                ambientColor = ZedCyanPrimary.copy(alpha = 0.6f),
-                                                spotColor = ZedCyanPrimary.copy(alpha = 0.7f)
-                                            )
-                                            .testTag("dialog_update_now_button"),
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = ZedCyanPrimary,
-                                            contentColor = ZedOnAccent
-                                        )
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.SystemUpdateAlt,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text(
-                                            text = "Update Now",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.ExtraBold
-                                        )
-                                    }
+                                    // Signature UI Moments interaction: Swipe to Confirm (with tap fallback)
+                                    UiMomentsSwipeToConfirm(
+                                        label = "Slide to update",
+                                        confirmedLabel = "Updating...",
+                                        onConfirmed = { viewModel.startInAppUpdateDownload() },
+                                        modifier = Modifier.testTag("dialog_update_now_button")
+                                    )
 
-                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Spacer(modifier = Modifier.height(4.dp))
 
-                                    // 2. "Update Later" (secondary, subtle)
                                     TextButton(
                                         onClick = {
                                             animateDismiss {
@@ -1224,16 +1192,15 @@ private fun ZedCraftGlowingUpdateModal(
                                             }
                                         },
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(44.dp)
+                                            .height(34.dp)
                                             .testTag("dialog_update_later_button"),
-                                        shape = RoundedCornerShape(12.dp)
+                                        shape = RoundedCornerShape(10.dp)
                                     ) {
                                         Text(
-                                            text = "Update Later",
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = ZedTextSecondary
+                                            text = "Not now",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Medium,
+                                            color = ZedTextMuted
                                         )
                                     }
                                 }
@@ -1241,94 +1208,40 @@ private fun ZedCraftGlowingUpdateModal(
 
                             "DOWNLOADING" -> {
                                 val rawPct = uiState.downloadProgressPercent.coerceIn(0, 100)
-                                val animatedProgress by animateFloatAsState(
-                                    targetValue = rawPct / 100f,
-                                    animationSpec = tween(durationMillis = 220),
-                                    label = "apk_download_progress"
-                                )
-
                                 Column(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(56.dp)
-                                            .clip(CircleShape)
-                                            .background(ZedCyanPrimary.copy(alpha = 0.16f))
-                                            .border(1.dp, ZedCyanPrimary.copy(alpha = 0.6f), CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.SystemUpdateAlt,
-                                            contentDescription = "Downloading Update",
-                                            tint = ZedCyanPrimary,
-                                            modifier = Modifier.size(28.dp)
-                                        )
-                                    }
+                                    // Signature UI Moments interaction: Download Ring
+                                    UiMomentsDownloadRing(
+                                        progress = rawPct / 100f,
+                                        isDownloading = true,
+                                        isCompleted = rawPct >= 100,
+                                        size = 64.dp,
+                                        strokeWidth = 4.5.dp,
+                                        accentColor = ZedCyanPrimary
+                                    )
 
-                                    Spacer(modifier = Modifier.height(14.dp))
+                                    Spacer(modifier = Modifier.height(10.dp))
 
                                     Text(
-                                        text = "Downloading Update...",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.ExtraBold,
+                                        text = if (rawPct >= 100) "Opening Installer..." else "Downloading v$versionStr",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
                                         color = ZedTextPrimary
                                     )
-                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "ZEDCraft version $versionStr",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = ZedCyanPrimary
-                                    )
-
-                                    Spacer(modifier = Modifier.height(18.dp))
-
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = "$rawPct%",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = ZedCyanPrimary
-                                        )
-                                        Text(
-                                            text = if (uiState.totalMb > 0f) {
-                                                String.format(Locale.US, "%.1f MB of %.1f MB", uiState.downloadedMb, uiState.totalMb)
-                                            } else {
-                                                String.format(Locale.US, "%.1f MB downloaded", uiState.downloadedMb)
-                                            },
-                                            style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = ZedTextSecondary
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.height(10.dp))
-
-                                    LinearProgressIndicator(
-                                        progress = { animatedProgress },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(10.dp)
-                                            .clip(RoundedCornerShape(6.dp)),
-                                        color = ZedCyanPrimary,
-                                        trackColor = ZedDarkBackground
-                                    )
-
-                                    Spacer(modifier = Modifier.height(10.dp))
-
-                                    Text(
-                                        text = "The installer will open automatically as soon as the download completes.",
+                                        text = if (uiState.totalMb > 0f) {
+                                            String.format(Locale.US, "%.1f / %.1f MB", uiState.downloadedMb, uiState.totalMb)
+                                        } else {
+                                            String.format(Locale.US, "%.1f MB downloaded", uiState.downloadedMb)
+                                        },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = ZedTextMuted,
-                                        textAlign = TextAlign.Center
+                                        color = ZedTextSecondary
                                     )
 
-                                    Spacer(modifier = Modifier.height(16.dp))
+                                    Spacer(modifier = Modifier.height(12.dp))
 
                                     OutlinedButton(
                                         onClick = {
@@ -1336,11 +1249,17 @@ private fun ZedCraftGlowingUpdateModal(
                                                 viewModel.cancelInAppUpdateDownload()
                                             }
                                         },
-                                        modifier = Modifier.fillMaxWidth(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(38.dp),
                                         shape = RoundedCornerShape(12.dp),
                                         border = BorderStroke(1.dp, ZedCardBorder)
                                     ) {
-                                        Text("Cancel", color = ZedTextSecondary)
+                                        Text(
+                                            text = "Cancel",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = ZedTextSecondary
+                                        )
                                     }
                                 }
                             }
@@ -1353,81 +1272,76 @@ private fun ZedCraftGlowingUpdateModal(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(56.dp)
-                                            .clip(CircleShape)
-                                            .background(ZedCoralError.copy(alpha = 0.16f))
-                                            .border(1.dp, ZedCoralError.copy(alpha = 0.6f), CircleShape),
-                                        contentAlignment = Alignment.Center
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Warning,
-                                            contentDescription = "Update Error",
-                                            tint = ZedCoralError,
-                                            modifier = Modifier.size(28.dp)
-                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(CircleShape)
+                                                .background(ZedCoralError.copy(alpha = 0.16f))
+                                                .border(1.dp, ZedCoralError.copy(alpha = 0.55f), CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Warning,
+                                                contentDescription = "Update Error",
+                                                tint = ZedCoralError,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = if (isConnectionLost) "Connection Lost" else "Update Paused",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = ZedTextPrimary
+                                            )
+                                            Text(
+                                                text = errMsg,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = ZedTextSecondary,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
 
                                     Spacer(modifier = Modifier.height(14.dp))
 
-                                    Text(
-                                        text = if (isConnectionLost) "Connection lost" else "Update Paused",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = ZedTextPrimary
-                                    )
-
-                                    Spacer(modifier = Modifier.height(6.dp))
-
-                                    Text(
-                                        text = errMsg,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = ZedTextSecondary,
-                                        textAlign = TextAlign.Center
-                                    )
-
-                                    if (uiState.downloadedMb > 0f) {
-                                        Spacer(modifier = Modifier.height(8.dp))
-                                        Text(
-                                            text = String.format(
-                                                Locale.US,
-                                                "Saved %.1f MB — tap Retry to resume where it left off.",
-                                                uiState.downloadedMb
-                                            ),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = ZedCyanPrimary,
-                                            textAlign = TextAlign.Center
-                                        )
-                                    }
-
-                                    Spacer(modifier = Modifier.height(18.dp))
-
-                                    Button(
-                                        onClick = { viewModel.startInAppUpdateDownload() },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(48.dp),
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = ZedCyanPrimary,
-                                            contentColor = ZedOnAccent
-                                        )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Text("Retry", fontWeight = FontWeight.ExtraBold)
-                                    }
-
-                                    Spacer(modifier = Modifier.height(8.dp))
-
-                                    TextButton(
-                                        onClick = {
-                                            animateDismiss {
-                                                viewModel.cancelInAppUpdateDownload()
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Update Later", color = ZedTextSecondary)
+                                        OutlinedButton(
+                                            onClick = {
+                                                animateDismiss {
+                                                    viewModel.cancelInAppUpdateDownload()
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(40.dp),
+                                            shape = RoundedCornerShape(12.dp),
+                                            border = BorderStroke(1.dp, ZedCardBorder)
+                                        ) {
+                                            Text("Later", style = MaterialTheme.typography.labelMedium, color = ZedTextSecondary)
+                                        }
+                                        Button(
+                                            onClick = { viewModel.startInAppUpdateDownload() },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(40.dp),
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = ZedCyanPrimary,
+                                                contentColor = ZedOnAccent
+                                            )
+                                        ) {
+                                            Text("Retry", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                        }
                                     }
                                 }
                             }
@@ -1437,68 +1351,74 @@ private fun ZedCraftGlowingUpdateModal(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(56.dp)
-                                            .clip(CircleShape)
-                                            .background(ZedAmberWarning.copy(alpha = 0.16f))
-                                            .border(1.dp, ZedAmberWarning.copy(alpha = 0.6f), CircleShape),
-                                        contentAlignment = Alignment.Center
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Security,
-                                            contentDescription = "Permission Required",
-                                            tint = ZedAmberWarning,
-                                            modifier = Modifier.size(28.dp)
-                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(36.dp)
+                                                .clip(CircleShape)
+                                                .background(ZedAmberWarning.copy(alpha = 0.16f))
+                                                .border(1.dp, ZedAmberWarning.copy(alpha = 0.55f), CircleShape),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Security,
+                                                contentDescription = "Permission Required",
+                                                tint = ZedAmberWarning,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Allow Install",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = ZedTextPrimary
+                                            )
+                                            Text(
+                                                text = "Enable 'Allow from this source' to finish installing.",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = ZedTextSecondary
+                                            )
+                                        }
                                     }
 
                                     Spacer(modifier = Modifier.height(14.dp))
 
-                                    Text(
-                                        text = "Allow Update Installation",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = ZedTextPrimary,
-                                        textAlign = TextAlign.Center
-                                    )
-
-                                    Spacer(modifier = Modifier.height(8.dp))
-
-                                    Text(
-                                        text = "Your update is downloaded and ready! Tap 'Open Settings' below and turn on 'Allow from this source' so ZEDCraft can install the update automatically.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = ZedTextSecondary,
-                                        textAlign = TextAlign.Center
-                                    )
-
-                                    Spacer(modifier = Modifier.height(18.dp))
-
-                                    Button(
-                                        onClick = onOpenUnknownSourcesSettings,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(48.dp),
-                                        shape = RoundedCornerShape(14.dp),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = ZedCyanPrimary,
-                                            contentColor = ZedOnAccent
-                                        )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                                     ) {
-                                        Text("Open Settings", fontWeight = FontWeight.ExtraBold)
-                                    }
-
-                                    Spacer(modifier = Modifier.height(8.dp))
-
-                                    TextButton(
-                                        onClick = {
-                                            animateDismiss {
-                                                viewModel.setShowUnknownSourcesDialog(show = false, pendingInstall = false)
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text("Update Later", color = ZedTextSecondary)
+                                        OutlinedButton(
+                                            onClick = {
+                                                animateDismiss {
+                                                    viewModel.setShowUnknownSourcesDialog(show = false, pendingInstall = false)
+                                                }
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(40.dp),
+                                            shape = RoundedCornerShape(12.dp),
+                                            border = BorderStroke(1.dp, ZedCardBorder)
+                                        ) {
+                                            Text("Later", style = MaterialTheme.typography.labelMedium, color = ZedTextSecondary)
+                                        }
+                                        Button(
+                                            onClick = onOpenUnknownSourcesSettings,
+                                            modifier = Modifier
+                                                .weight(1.3f)
+                                                .height(40.dp),
+                                            shape = RoundedCornerShape(12.dp),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = ZedCyanPrimary,
+                                                contentColor = ZedOnAccent
+                                            )
+                                        ) {
+                                            Text("Settings", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                        }
                                     }
                                 }
                             }

@@ -488,39 +488,11 @@ fun ZdAssistantContent(
                         }
                     } else {
                         val canSend = inputPrompt.isNotBlank()
-                        IconButton(
-                            onClick = { submitCurrentPrompt() },
+                        com.example.ui.components.UiMomentsPaperPlaneSendButton(
                             enabled = canSend,
-                            modifier = Modifier
-                                .size(44.dp)
-                                .shadow(
-                                    elevation = if (canSend) 8.dp else 0.dp,
-                                    shape = CircleShape,
-                                    ambientColor = colors.accentPrimary.copy(alpha = 0.35f),
-                                    spotColor = colors.accentPrimary.copy(alpha = 0.45f)
-                                )
-                                .zedGlassSurface(
-                                    shape = CircleShape,
-                                    fill = if (canSend) {
-                                        colors.accentPrimary
-                                    } else if (colors.isDark) {
-                                        Color.White.copy(alpha = 0.06f)
-                                    } else {
-                                        Color.Black.copy(alpha = 0.05f)
-                                    },
-                                    isDark = colors.isDark,
-                                    sheenStrength = if (canSend) 1.4f else 0.6f
-                                )
-                                .clip(CircleShape)
-                                .testTag("zd_send_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.Send,
-                                contentDescription = "Send to ZD",
-                                tint = if (canSend) colors.onAccentPrimary else colors.textMuted,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
+                            onSend = { submitCurrentPrompt() },
+                            modifier = Modifier.testTag("zd_send_button")
+                        )
                     }
                 }
             }

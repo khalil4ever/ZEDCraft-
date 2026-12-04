@@ -708,13 +708,11 @@ fun CopyableChipRow(
                 color = colors.textPrimary
             )
         }
-        IconButton(onClick = { onCopy(textToCopy) }) {
-            Icon(
-                imageVector = Icons.Default.ContentCopy,
-                contentDescription = "Copy $title",
-                tint = colors.accentPrimary
-            )
-        }
+        UiMomentsCopyButton(
+            onCopy = { onCopy(textToCopy) },
+            contentDescription = "Copy $title",
+            tint = colors.accentPrimary
+        )
     }
 }
 

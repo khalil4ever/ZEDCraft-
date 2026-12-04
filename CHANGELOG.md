@@ -1,5 +1,14 @@
 # ZEDCraft Changelog
 
+## [2.6.0] - 2026-12-03
+### UI Moments Tactile Interactions & Compact Polished Update Popup
+- **Compact, Polished Update Available Popup (`MainActivity.kt`, `UiMomentsComponents.kt`)**: Redesigned the in-app update dialog into a sleek, compact floating glass card (`max 304dp`) with a top-right quick-dismiss button, compact version transition pill, concise What's New preview, and two signature interactions inspired by `guanmo-ai/ui-moments`:
+  - **Swipe to Confirm (`UiMomentsSwipeToConfirm`)**: Tactile horizontal slide-to-update track with glowing gradient trail, shimmering directional chevrons, spring-return physics, haptic feedback, and tap-to-confirm accessibility fallback.
+  - **Download Ring (`UiMomentsDownloadRing`)**: Crisp animated circular progress ring with live percentage counter and emerald checkmark completion morph during APK downloads.
+- **Ink Switch (`UiMomentsInkSwitch`)**: Upgraded settings toggles in **Profile** (Dark Mode, Theme Backdrop, 500-View Milestone Alerts) and **Watch & Clip Studio** (9:16 Shorts Crop, Mute Audio) to fluid ink-spill switches with spring thumb motion and haptics.
+- **Paper Plane Send (`UiMomentsPaperPlaneSendButton`)**: Upgraded the **ZD AI Assistant** send button so the paper plane tilts back, launches diagonally on send, and springs cleanly back into place.
+- **Copy Morph Button (`UiMomentsCopyButton`)**: Upgraded copy actions (`CopyableOutputCard`) to smoothly morph into a spring-bouncing emerald checkmark on copy.
+
 ## [2.4.1] - 2026-12-01
 ### Alive Blinking AI Mascot, Fixed YouTube Link Video Playback & Pro Studio Channel Telemetry Deck
 - **Real Alive Blinking AI Mascot (`ZedMotionOverlays.kt`, `img_ai_mascot_body.png`)**: Inpainted static eyes cleanly off the glowing violet mascot sphere and rendered live GPU Canvas animated pill eyes that blink naturally (single & cute double-blinks), glance around curiously, hover gently, and squish-bounce on tap.
